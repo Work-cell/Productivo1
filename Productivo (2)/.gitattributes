@@ -1,0 +1,20 @@
+# Keep line endings identical on Windows, macOS and Linux.
+# Without this, `git add` on Windows prints one "LF will be replaced by CRLF"
+# warning per file, which looks like hundreds of errors but is harmless.
+# Replit and other hosts run Linux, so normalising to LF avoids noisy diffs.
+* text=auto eol=lf
+
+# Binary assets must never be converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+
+# Lockfiles and generated files: keep them stable in diffs.
+pnpm-lock.yaml text eol=lf

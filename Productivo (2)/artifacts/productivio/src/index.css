@@ -1,0 +1,375 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+@layer theme, base, clerk, components, utilities;
+@import 'tailwindcss';
+@import '@clerk/themes/shadcn.css';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-card-border: hsl(var(--card-border));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-popover-border: hsl(var(--popover-border));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --font-sans: var(--app-font-sans);
+  --font-mono: var(--app-font-mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Semantic tones, usable as bg-tone-danger, text-tone-warn, etc. */
+  --color-tone-danger: var(--tone-danger-bg);
+  --color-tone-danger-bg: var(--tone-danger-bg);
+  --color-tone-danger-bg-strong: var(--tone-danger-bg-strong);
+  --color-tone-danger-border: var(--tone-danger-border);
+  --color-tone-danger-border-strong: var(--tone-danger-border-strong);
+  --color-tone-danger-text: var(--tone-danger-text);
+  --color-tone-danger-text-strong: var(--tone-danger-text-strong);
+  --color-tone-danger-solid: var(--tone-danger-solid);
+  --color-tone-danger-solid-text: var(--tone-danger-solid-text);
+
+  --color-tone-success: var(--tone-success-bg);
+  --color-tone-success-bg: var(--tone-success-bg);
+  --color-tone-success-border: var(--tone-success-border);
+  --color-tone-success-text: var(--tone-success-text);
+  --color-tone-success-text-strong: var(--tone-success-text-strong);
+
+  --color-tone-warn: var(--tone-warn-bg);
+  --color-tone-warn-bg: var(--tone-warn-bg);
+  --color-tone-warn-bg-soft: var(--tone-warn-bg-soft);
+  --color-tone-warn-border: var(--tone-warn-border);
+  --color-tone-warn-border-strong: var(--tone-warn-border-strong);
+  --color-tone-warn-text: var(--tone-warn-text);
+  --color-tone-warn-text-strong: var(--tone-warn-text-strong);
+  --color-tone-warn-solid: var(--tone-warn-solid);
+
+  --color-tone-lilac: var(--tone-lilac-bg);
+  --color-tone-lilac-bg: var(--tone-lilac-bg);
+  --color-tone-lilac-border: var(--tone-lilac-border);
+  --color-tone-lilac-text: var(--tone-lilac-text);
+  --color-tone-lilac-text-strong: var(--tone-lilac-text-strong);
+  --color-tone-lilac-solid: var(--tone-lilac-solid);
+
+  --color-tone-coral: var(--tone-coral-bg);
+  --color-tone-coral-bg: var(--tone-coral-bg);
+  --color-tone-coral-bg-soft: var(--tone-coral-bg-soft);
+  --color-tone-coral-border: var(--tone-coral-border);
+  --color-tone-coral-text: var(--tone-coral-text);
+  --color-tone-coral-solid: var(--tone-coral-solid);
+
+  --color-tone-teal-border: var(--tone-teal-border);
+  --color-tone-teal-solid: var(--tone-teal-solid);
+
+  --color-event-teal-bg: var(--event-teal-bg);
+  --color-event-teal-border: var(--event-teal-border);
+  --color-event-teal-text: var(--event-teal-text);
+  --color-event-coral-bg: var(--event-coral-bg);
+  --color-event-coral-border: var(--event-coral-border);
+  --color-event-coral-text: var(--event-coral-text);
+  --color-event-gold-bg: var(--event-gold-bg);
+  --color-event-gold-border: var(--event-gold-border);
+  --color-event-gold-text: var(--event-gold-text);
+  --color-event-lilac-bg: var(--event-lilac-bg);
+  --color-event-lilac-border: var(--event-lilac-border);
+  --color-event-lilac-text: var(--event-lilac-text);
+
+  --color-panel-ink: var(--panel-ink);
+  --color-panel-ink-deep: var(--panel-ink-deep);
+  --color-panel-ink-text: var(--panel-ink-text);
+  --color-panel-ink-text-soft: var(--panel-ink-text-soft);
+  --color-panel-ink-accent: var(--panel-ink-accent);
+  --color-panel-ink-rule: var(--panel-ink-rule);
+  --color-overlay-scrim: var(--overlay-scrim);
+  --color-overlay-scrim-strong: var(--overlay-scrim-strong);
+}
+
+:root {
+  --background: 42 35% 96%;
+  --foreground: 220 25% 18%;
+  --border: 35 23% 87%;
+  --input: 35 23% 87%;
+  --ring: 172 45% 38%;
+  --card: 40 33% 99%;
+  --card-foreground: 220 25% 18%;
+  --card-border: 35 23% 89%;
+  --popover: 40 33% 99%;
+  --popover-foreground: 220 25% 18%;
+  --popover-border: 35 23% 87%;
+  --primary: 172 45% 35%;
+  --primary-foreground: 42 35% 97%;
+  --secondary: 39 34% 91%;
+  --secondary-foreground: 220 25% 18%;
+  --muted: 40 22% 92%;
+  /* 46% keeps secondary text (shown on both the cream background and the
+     slightly darker muted fill) at or above 4.5:1. */
+  --muted-foreground: 218 13% 41%;
+  --accent: 14 72% 65%;
+  --accent-foreground: 220 25% 18%;
+  --destructive: 2 62% 52%;
+  --destructive-foreground: 42 35% 97%;
+  --sidebar: 220 27% 16%;
+  --sidebar-foreground: 41 31% 91%;
+  --sidebar-border: 220 20% 25%;
+  --sidebar-primary: 169 46% 57%;
+  --sidebar-primary-foreground: 220 27% 16%;
+  --sidebar-accent: 220 24% 22%;
+  --sidebar-accent-foreground: 41 31% 96%;
+  --app-font-sans: 'Manrope', sans-serif;
+  --app-font-mono: 'DM Mono', monospace;
+  --radius: 0.85rem;
+  --shadow-soft: 0 12px 32px rgba(40, 45, 52, 0.07);
+
+  /*
+   * Semantic tones.
+   *
+   * The interface needs more than the core tokens: a warning is not a
+   * "secondary", and a scheduled study session is not the accent colour. These
+   * named tones replace the literal hex values that used to sit in the markup,
+   * so a theme switch has somewhere to send them. Each tone has a soft fill, a
+   * hairline, and text that stays legible on that fill.
+   */
+  --tone-danger-bg: #fff2ef;
+  --tone-danger-bg-strong: #ffe7e2;
+  --tone-danger-border: #e7b2a9;
+  --tone-danger-border-strong: #d9a49c;
+  --tone-danger-text: #9d473d;
+  --tone-danger-text-strong: #713a34;
+  --tone-danger-solid: #a3443e;
+  --tone-danger-solid-text: #ffffff;
+
+  --tone-success-bg: #e9f6f1;
+  --tone-success-border: #a9d3c8;
+  --tone-success-text: #236d60;
+  --tone-success-text-strong: #287867;
+
+  --tone-warn-bg: #f6eacb;
+  --tone-warn-bg-soft: #fdf6e3;
+  --tone-warn-border: #ead8a8;
+  --tone-warn-border-strong: #e3cf9a;
+  --tone-warn-text: #80621f;
+  --tone-warn-text-strong: #765d2d;
+  --tone-warn-solid: #d7aa50;
+
+  --tone-lilac-bg: #e8e0f3;
+  --tone-lilac-border: #9077b6;
+  --tone-lilac-text: #715995;
+  --tone-lilac-text-strong: #5d4c7e;
+  --tone-lilac-solid: #9f8bc0;
+
+  --tone-coral-bg: #fae0d5;
+  --tone-coral-bg-soft: #fbe4d7;
+  --tone-coral-border: #cf795d;
+  --tone-coral-text: #854937;
+  --tone-coral-solid: #e9ad8f;
+
+  --tone-teal-border: #4f9e8a;
+  --tone-teal-solid: #76bba9;
+
+  /* Calendar event colours: a fill, a left rule, and readable text. */
+  --event-teal-bg: #d8eee7;
+  --event-teal-border: #4f9e8a;
+  --event-teal-text: #236d60;
+  --event-coral-bg: #fae0d5;
+  --event-coral-border: #cf795d;
+  --event-coral-text: #854937;
+  --event-gold-bg: #f6eacb;
+  --event-gold-border: #c39a43;
+  --event-gold-text: #80621f;
+  --event-lilac-bg: #e8e0f3;
+  --event-lilac-border: #9077b6;
+  --event-lilac-text: #5d4c7e;
+
+  /*
+   * The dark "AI console" panel is a deliberate fixed surface, not a themed
+   * one: it is a photograph-like block that looks the same in both modes.
+   */
+  --panel-ink: #202c3b;
+  --panel-ink-deep: #17212f;
+  --panel-ink-text: #f5f0e6;
+  --panel-ink-text-soft: #c5d0cf;
+  --panel-ink-accent: #9ed6c5;
+  --panel-ink-rule: #6fbaaa;
+  --overlay-scrim: #182331;
+  --overlay-scrim-strong: #17212f;
+  --shadow-panel: #111923;
+}
+
+.dark {
+  --background: 220 27% 12%;
+  --foreground: 41 31% 91%;
+  --border: 220 20% 25%;
+  --input: 220 20% 25%;
+  --ring: 169 46% 57%;
+  --card: 220 25% 16%;
+  --card-foreground: 41 31% 91%;
+  --card-border: 220 20% 25%;
+  --popover: 220 25% 16%;
+  --popover-foreground: 41 31% 91%;
+  --popover-border: 220 20% 25%;
+  --primary: 169 46% 57%;
+  --primary-foreground: 220 27% 12%;
+  --secondary: 220 24% 22%;
+  --secondary-foreground: 41 31% 91%;
+  --muted: 220 24% 20%;
+  --muted-foreground: 218 12% 66%;
+  --accent: 14 72% 65%;
+  --accent-foreground: 220 27% 12%;
+  --destructive: 2 62% 58%;
+  --destructive-foreground: 41 31% 91%;
+  --sidebar: 220 27% 10%;
+  --sidebar-foreground: 41 31% 91%;
+  --sidebar-border: 220 20% 21%;
+  --sidebar-primary: 169 46% 57%;
+  --sidebar-primary-foreground: 220 27% 12%;
+  --sidebar-accent: 220 24% 18%;
+  --sidebar-accent-foreground: 41 31% 91%;
+
+  /*
+   * Dark tones keep the hue of their light counterpart so a warning still reads
+   * as a warning, but they swap the "pale fill + dark ink" pairing for
+   * "deep tint + light ink". Fills stay dark enough to sit on a 220 27% 12%
+   * background without glowing.
+   */
+  --tone-danger-bg: #3a2422;
+  --tone-danger-bg-strong: #452925;
+  --tone-danger-border: #6d4038;
+  --tone-danger-border-strong: #7d4a41;
+  --tone-danger-text: #f3b3a7;
+  --tone-danger-text-strong: #fac7bd;
+  --tone-danger-solid: #b85d4b;
+  --tone-danger-solid-text: #fff5f2;
+
+  --tone-success-bg: #17332c;
+  --tone-success-border: #2e5a4e;
+  --tone-success-text: #8ed8c4;
+  --tone-success-text-strong: #a4e6d4;
+
+  --tone-warn-bg: #382f1a;
+  --tone-warn-bg-soft: #2f2817;
+  --tone-warn-border: #5c4a22;
+  --tone-warn-border-strong: #6e5828;
+  --tone-warn-text: #ecd08a;
+  --tone-warn-text-strong: #f4dda2;
+  --tone-warn-solid: #d7aa50;
+
+  --tone-lilac-bg: #2c2439;
+  --tone-lilac-border: #5b4a75;
+  --tone-lilac-text: #c9b6e6;
+  --tone-lilac-text-strong: #d8c9ef;
+  --tone-lilac-solid: #9f8bc0;
+
+  --tone-coral-bg: #3a2620;
+  --tone-coral-bg-soft: #432c25;
+  --tone-coral-border: #7a4a3a;
+  --tone-coral-text: #f0b7a4;
+  --tone-coral-solid: #e9ad8f;
+
+  --tone-teal-border: #4f9e8a;
+  --tone-teal-solid: #76bba9;
+
+  --event-teal-bg: #1b3a34;
+  --event-teal-border: #4f9e8a;
+  --event-teal-text: #a4e6d4;
+  --event-coral-bg: #3a2620;
+  --event-coral-border: #c97a5e;
+  --event-coral-text: #f5c2af;
+  --event-gold-bg: #362d18;
+  --event-gold-border: #c39a43;
+  --event-gold-text: #efd79a;
+  --event-lilac-bg: #2c2439;
+  --event-lilac-border: #9077b6;
+  --event-lilac-text: #d2c1ec;
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply font-sans antialiased bg-background text-foreground; }
+  button, input, select, textarea { font: inherit; }
+}
+
+/*
+ * Accent themes.
+ *
+ * The accent drives `primary`, the sidebar's highlight, and the focus ring, so
+ * picking one recolours the whole workspace rather than one button. Values are
+ * stored as HSL triples because every token is consumed through hsl().
+ *
+ * Each accent carries its own light and dark lightness. These are not guessed:
+ * blue and indigo read much darker to the eye than teal at the same HSL
+ * lightness, so a shared value gave indigo 2.9:1 button text in dark mode.
+ * The values below were derived so every accent clears 4.5:1 against its
+ * button text in both themes, and tests/theme-contrast.test.ts enforces it.
+ */
+:root {
+  --accent-h: 172;
+  --accent-s: 45%;
+  --accent-l: 34%;
+  --accent-l-dark: 40%;
+}
+
+[data-accent='teal'] { --accent-h: 172; --accent-s: 45%; --accent-l: 34%; --accent-l-dark: 40%; }
+[data-accent='forest'] { --accent-h: 152; --accent-s: 42%; --accent-l: 35%; --accent-l-dark: 41%; }
+[data-accent='ocean'] { --accent-h: 205; --accent-s: 52%; --accent-l: 40%; --accent-l-dark: 50%; }
+[data-accent='indigo'] { --accent-h: 236; --accent-s: 48%; --accent-l: 40%; --accent-l-dark: 64%; }
+[data-accent='plum'] { --accent-h: 288; --accent-s: 40%; --accent-l: 40%; --accent-l-dark: 58%; }
+[data-accent='rose'] { --accent-h: 348; --accent-s: 52%; --accent-l: 40%; --accent-l-dark: 60%; }
+[data-accent='amber'] { --accent-h: 32; --accent-s: 62%; --accent-l: 38%; --accent-l-dark: 44%; }
+[data-accent='slate'] { --accent-h: 214; --accent-s: 16%; --accent-l: 40%; --accent-l-dark: 53%; }
+
+:root {
+  --primary: var(--accent-h) var(--accent-s) var(--accent-l);
+  --primary-foreground: 42 35% 97%;
+  --ring: var(--accent-h) var(--accent-s) var(--accent-l);
+  --sidebar-primary: var(--accent-h) var(--accent-s) 57%;
+  --sidebar-primary-foreground: 220 27% 16%;
+}
+.dark {
+  --primary: var(--accent-h) var(--accent-s) var(--accent-l-dark);
+  --primary-foreground: 220 27% 12%;
+  --ring: var(--accent-h) var(--accent-s) var(--accent-l-dark);
+  --sidebar-primary: var(--accent-h) var(--accent-s) 62%;
+  --sidebar-primary-foreground: 220 27% 10%;
+}
+
+* { scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; }
+body { min-width: 320px; }
+.font-display { font-family: 'Space Grotesk', sans-serif; }
+.font-mono-custom { font-family: var(--app-font-mono); }
+.surface { background: hsl(var(--card)); border: 1px solid hsl(var(--card-border)); box-shadow: var(--shadow-soft); }
+.dot-grid { background-image: radial-gradient(hsl(var(--border)) 0.8px, transparent 0.8px); background-size: 14px 14px; }
+.animate-in { animation: rise-in 420ms cubic-bezier(.22,.8,.3,1) both; }
+.animate-pop { animation: pop-in 260ms cubic-bezier(.2,.9,.25,1.2) both; }
+.stagger-1 { animation-delay: 50ms; }
+.stagger-2 { animation-delay: 100ms; }
+.stagger-3 { animation-delay: 150ms; }
+.stagger-4 { animation-delay: 200ms; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.bar-grow { transform-origin: bottom; animation: bar-grow 650ms cubic-bezier(.22,.8,.3,1) both; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
