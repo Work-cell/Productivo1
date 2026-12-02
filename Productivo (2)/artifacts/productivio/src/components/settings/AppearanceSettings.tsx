@@ -1,12 +1,23 @@
-import { ACCENTS, useTheme } from '@/lib/theme-provider';
-import type { ThemeMode } from '@/lib/theme';
-import { Check, Monitor, Moon, Sun } from 'lucide-react';
+import { ACCENTS, PALETTES, useTheme } from '@/lib/theme-provider';
+import type { PaletteId, ThemeMode } from '@/lib/theme';
+import { Check, Flower2, Layers3, Leaf, Monitor, Moon, Snowflake, Sun } from 'lucide-react';
 
 const MODES: Array<{ id: ThemeMode; label: string; hint: string; Icon: typeof Sun }> = [
-  { id: 'light', label: 'Light', hint: 'Cream paper', Icon: Sun },
-  { id: 'dark', label: 'Dark', hint: 'Low light', Icon: Moon },
+  { id: 'light', label: 'Light', hint: 'Bright workspace', Icon: Sun },
+  { id: 'dark', label: 'Dark', hint: 'Dark workspace', Icon: Moon },
   { id: 'system', label: 'System', hint: 'Match device', Icon: Monitor },
 ];
+const APPEARANCES = [
+  { id: 'solid' as const, label: 'Solid', hint: 'Clear, opaque surfaces', Icon: Sun },
+  { id: 'glass' as const, label: 'Liquid Glass', hint: 'Transparent, frosted surfaces', Icon: Layers3 },
+];
+const PALETTE_MARKS: Record<PaletteId, typeof Sun> = {
+  classic: Layers3,
+  spring: Flower2,
+  summer: Sun,
+  autumn: Leaf,
+  winter: Snowflake,
+};
 
 /**
  * Theme and accent controls.
@@ -15,7 +26,7 @@ const MODES: Array<{ id: ThemeMode; label: string; hint: string; Icon: typeof Su
  * no planner data, so nothing here can affect scheduling.
  */
 export default function AppearanceSettings() {
-  const { mode, resolved, accent, setMode, setAccent } = useTheme();
+  const { mode, resolved, accent, appearance, palette, setMode, setAccent, setAppearance, setPalette } = useTheme();
 
   return (
     <section className="surface rounded-2xl p-5 sm:p-6" data-testid="section-appearance">
@@ -64,6 +75,71 @@ export default function AppearanceSettings() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs font-bold">{label}</span>
                     <span className="block text-[10px] text-muted-foreground">{hint}</span>
+                  </span>
+                  {active && <Check size={14} className="shrink-0 text-primary" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="py-4">
+          <p className="text-sm font-bold" id="appearance-label">Surface style</p>
+          <p className="mt-1 text-xs text-muted-foreground">Choose the feel of the workspace without changing its light or dark mode.</p>
+          <div role="radiogroup" aria-labelledby="appearance-label" className="mt-3 grid gap-2 sm:grid-cols-2">
+            {APPEARANCES.map(({ id, label, hint, Icon }) => {
+              const active = appearance === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setAppearance(id)}
+                  className={`flex items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 ${
+                    active ? 'border-primary bg-secondary' : 'border-border bg-card hover:bg-secondary/60'
+                  }`}
+                  data-testid={`button-appearance-${id}`}
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                    <Icon size={17} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-bold">{label}</span>
+                    <span className="block text-[10px] text-muted-foreground">{hint}</span>
+                  </span>
+                  {active && <Check size={14} className="shrink-0 text-primary" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="py-4">
+          <p className="text-sm font-bold" id="palette-label">Seasonal palette</p>
+          <p className="mt-1 text-xs text-muted-foreground">Choose a seasonal colour treatment for the whole workspace.</p>
+          <div role="radiogroup" aria-labelledby="palette-label" className="mt-3 grid gap-2 sm:grid-cols-2">
+            {PALETTES.map(option => {
+              const active = palette === option.id;
+              const Icon = PALETTE_MARKS[option.id];
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setPalette(option.id)}
+                  className={`flex items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 ${
+                    active ? 'border-primary bg-secondary' : 'border-border bg-card hover:bg-secondary/60'
+                  }`}
+                  data-testid={`button-palette-${option.id}`}
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white" style={{ backgroundColor: option.swatch }}>
+                    <Icon size={18} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-bold">{option.label}</span>
+                    <span className="block text-[10px] text-muted-foreground">{option.hint}</span>
                   </span>
                   {active && <Check size={14} className="shrink-0 text-primary" aria-hidden="true" />}
                 </button>

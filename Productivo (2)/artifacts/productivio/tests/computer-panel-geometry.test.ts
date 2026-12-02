@@ -70,23 +70,20 @@ describe('shouldUseSheetLayout', () => {
 });
 
 describe('operation registry', () => {
-  it('exposes all six operations from the specification', () => {
-    const ids = ['OPTIMIZE_WEEK', 'FIND_SUITABLE_TIME', 'ADD_TASK', 'REORGANIZE_DAY', 'RESOLVE_CONFLICTS', 'PREFERENCES'];
+  it('exposes the three distinct Computer operations', () => {
+    const ids = ['IMPROVE_SCHEDULE', 'FIND_SUITABLE_TIME', 'PREFERENCES'];
     for (const id of ids) {
       expect(getOperation(id as Parameters<typeof getOperation>[0])).toBeDefined();
     }
   });
 
   it('only lists an operation once it can really run', () => {
-    // Every operation now has a handler and a panel behind it, so all six are
+    // Every operation now has a handler and a panel behind it, so all three are
     // ready. The gate still exists: an entry added without a handler must stay
     // `available: false` until that handler lands.
     expect(availableOperations().map(operation => operation.id)).toEqual([
+      'IMPROVE_SCHEDULE',
       'FIND_SUITABLE_TIME',
-      'OPTIMIZE_WEEK',
-      'ADD_TASK',
-      'REORGANIZE_DAY',
-      'RESOLVE_CONFLICTS',
       'PREFERENCES',
     ]);
   });

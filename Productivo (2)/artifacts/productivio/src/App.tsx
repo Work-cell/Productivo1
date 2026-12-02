@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import {
   ArrowUpRight, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays,
   CalendarPlus, Check, CheckCircle2, CheckSquare2, ChevronLeft,
-  ChevronRight, Circle, CircleAlert, Clock3, Command, Filter,
-  Bot, FileDown, FolderKanban, GraduationCap, LayoutDashboard, ListTodo, LockKeyhole, Menu,
+  ChevronRight, Circle, CircleAlert, Clock3, Filter,
+  FileDown, FolderKanban, GraduationCap, LayoutDashboard, ListTodo, LockKeyhole, Menu,
   LogIn, LogOut, MoreHorizontal, Moon, Pencil, Plus, Search, Settings, ShieldCheck,
-  SlidersHorizontal, Sun, Target, Trash2, Upload, UserRound, X, PanelTop
+  SlidersHorizontal, Sun, Target, Trash2, Upload, UserRound, X, PanelTop, Flower2, Leaf, Snowflake
 } from 'lucide-react';
 import { useAccountSession } from '@/lib/use-account-session';
 import { isClerkConfigured } from '@/lib/auth-config';
@@ -13,19 +13,13 @@ import { Link, Redirect, Route, Switch, useLocation } from 'wouter';
 import { SignInPage, SignUpPage } from '@/components/auth/ClerkAuthProvider';
 import StudentLandingPage from '@/components/auth/StudentLandingPage';
 import StudentWorkspaceGate from '@/components/auth/StudentWorkspaceGate';
-import ConnectAiPage from '@/pages/ConnectAiPage';
-import AiIntegrationsSettings from '@/components/settings/AiIntegrationsSettings';
 import AppearanceSettings from '@/components/settings/AppearanceSettings';
 import { useTheme } from '@/lib/theme-provider';
-import AICommandPanel from '@/components/assistant/AICommandPanel';
 import { useServerPlannerSync } from '@/lib/use-server-planner-sync';
-import { BASE_URL } from '@/lib/api-base';
-import { applyAssistantPlan } from '@/lib/assistant-planner';
 import { rankReason, rankTasks, splitByOverdue } from '@/lib/task-priority';
 import { ComputerPanel } from '@/components/computer/ComputerPanel';
 import { applyProposal, undoOperation, verifyApplied, type Proposal, type UndoRecord } from '@/lib/computer/execution/executor';
 import type { PlannerSnapshot } from '@/lib/computer/commands/find-time';
-import type { AddTaskInput } from '@/lib/computer/commands/add-task';
 import {
   resolvePreferences,
   type ProposedSession,
@@ -33,13 +27,11 @@ import {
   type SchedulingPreferences,
 } from '@/lib/computer/types';
 import { trackSignUpCompletedOnce } from '@/lib/analytics';
-import type {
-  AssistantCommandPlan,
-  AssistantCommandRequestProvider,
-  AssistantEventContext,
-  AssistantProjectContext,
-  AssistantTaskContext,
-} from '@workspace/api-client-react';
+
+const SpringWorldFeature = lazy(() => import('@/components/seasonal/SpringWorld'));
+const SummerWorldFeature = lazy(() => import('@/components/seasonal/SummerWorld'));
+const AutumnWorldFeature = lazy(() => import('@/components/seasonal/AutumnWorld'));
+const WinterWorldFeature = lazy(() => import('@/components/seasonal/WinterWorld'));
 
 type Priority = 'high' | 'medium' | 'low';
 type WeekStart = 'monday' | 'sunday';
@@ -535,8 +527,7 @@ function PlannerWorkspace({
     removeLocalPlanner,
   } = usePlannerStorage(userId);
   const { isLoaded: accountLoaded, isSignedIn, user } = useAccountSession();
-  // Assistant edits land in the server planner; this keeps the browser in step.
-  const refreshFromServer = useServerPlannerSync({
+  useServerPlannerSync({
     userId,
     enabled: !guestMode,
     planner,
@@ -547,10 +538,13 @@ function PlannerWorkspace({
   const [search, setSearch] = useState('');
   const [taskModal, setTaskModal] = useState<{ open: boolean; task?: Task; date?: string; projectId?: string }>({ open: false });
   const [eventModal, setEventModal] = useState<{ open: boolean; date?: string; minutes?: number; event?: CalendarEvent }>({ open: false });
-  const [assistantProvider, setAssistantProvider] = useState<AssistantCommandRequestProvider | null>(null);
-  const [assistantApiKey, setAssistantApiKey] = useState('');
   const [mobileNav, setMobileNav] = useState(false);
   const [computerOpen, setComputerOpen] = useState(false);
+  const [springWorldOpen, setSpringWorldOpen] = useState(false);
+  const [summerWorldOpen, setSummerWorldOpen] = useState(false);
+  const [autumnWorldOpen, setAutumnWorldOpen] = useState(false);
+  const [winterWorldOpen, setWinterWorldOpen] = useState(false);
+  const { palette } = useTheme();
   /** Last Computer change, kept so the panel can offer a safe undo. */
   const [lastComputerChange, setLastComputerChange] = useState<{
     record: UndoRecord;
@@ -577,38 +571,6 @@ function PlannerWorkspace({
   const accountName = guestMode ? 'Guest planner' : user?.fullName || user?.username || user?.primaryEmailAddress?.emailAddress || (accountLoaded ? 'Signed out' : 'Loading account');
   const accountEmail = guestMode ? 'Saved in this browser' : user?.primaryEmailAddress?.emailAddress ?? '';
   const accountImageUrl = user?.imageUrl;
-  // Server address students paste into an AI assistant that supports MCP.
-  const mcpUrl = useMemo(() => {
-    const origin = BASE_URL || (typeof window === 'undefined' ? '' : window.location.origin);
-    const basePath = BASE_URL ? '' : import.meta.env.BASE_URL.replace(/\/$/, '');
-    return `${origin}${basePath}/mcp`;
-  }, []);
-  const assistantTasks: AssistantTaskContext[] = tasks.slice(0, 50).map(task => ({
-    id: task.id,
-    title: task.title,
-    dueDate: task.dueDate,
-    category: task.category,
-    priority: task.priority,
-    completed: task.completed,
-    projectId: task.projectId ?? null,
-    calendarEventId: task.calendarEventId ?? null,
-  }));
-  const assistantProjects: AssistantProjectContext[] = projects.slice(0, 25).map(project => ({
-    id: project.id,
-    name: project.name,
-    description: project.description.slice(0, 500),
-    progress: projectProgress(project, tasks),
-    status: projectStatus(project, tasks),
-  }));
-  const assistantEvents: AssistantEventContext[] = events.slice(0, 50).map(event => ({
-    id: event.id,
-    title: event.title,
-    date: event.date,
-    startMinutes: event.startMinutes,
-    endMinutes: event.endMinutes,
-    color: event.color as AssistantEventContext['color'],
-    taskId: event.taskId ?? tasks.find(task => task.calendarEventId === event.id)?.id ?? null,
-  }));
   const notify = (text: string, tone: ToastMessage['tone'] = 'good') => {
     const id = Date.now();
     setToast({ id, text, tone });
@@ -781,75 +743,6 @@ function PlannerWorkspace({
     });
     notify(`Moved ${moves.length} ${moves.length === 1 ? 'session' : 'sessions'}`);
     return { ok: true, addedEventIds: [] };
-  };
-
-  /**
-   * Creates a task and, when one was agreed, its sessions.
-   *
-   * Both go through the planner's own setters. If the sessions cannot be
-   * written the task is not created either, so the calendar and the task list
-   * never disagree about what exists.
-   */
-  const createComputerTask = (
-    draft: AddTaskInput,
-    sessions: ProposedSession[],
-  ): { ok: true; taskId: string } | { ok: false; error: string } => {
-    const taskId = uid('task');
-    const newTask: Task = {
-      id: taskId,
-      title: draft.title.trim(),
-      dueDate: draft.dueDate,
-      category: 'Scheduled',
-      priority: draft.priority ?? 'medium',
-      completed: false,
-      projectId: draft.projectId,
-      durationMinutes: draft.durationMinutes,
-      remainingMinutes: draft.durationMinutes,
-      earliestStart: draft.earliestStart,
-      splittable: draft.splittable,
-    };
-
-    if (sessions.length) {
-      const outcome = applyProposal({
-        proposal: {
-          id: uid('proposal'),
-          operation: 'ADD_TASK',
-          createdAt: Date.now(),
-          taskId,
-          sessions: sessions.map(session => ({ ...session, taskId })),
-          versions: {},
-          explanation: `Add ${sessions.length} session(s) for ${newTask.title}.`,
-        },
-        events: events as SchedulingEvent[],
-        writer: next => {
-          setEvents(next as CalendarEvent[]);
-        },
-        makeEventId: () => uid('event'),
-        taskTitle: newTask.title,
-      });
-      if (!outcome.ok) return { ok: false, error: outcome.error };
-
-      setLastComputerChange({
-        record: {
-          operationId: uid('proposal'),
-          addedEventIds: outcome.addedEventIds,
-          // Undoing "add task" removes the task it created as well as its
-          // sessions, so both halves of the operation go back together.
-          createdTaskIds: [taskId],
-        },
-        expected: outcome.addedEvents,
-      });
-    } else {
-      // A task with no sessions yet can still be undone.
-      setLastComputerChange({
-        record: { operationId: uid('proposal'), addedEventIds: [], createdTaskIds: [taskId] },
-        expected: [],
-      });
-    }
-
-    setTasks(current => [newTask, ...current]);
-    notify(sessions.length ? 'Task added and scheduled' : 'Task added');
-    return { ok: true, taskId };
   };
 
   /** Saves preferences that the controller has already validated. */
@@ -1059,16 +952,6 @@ function PlannerWorkspace({
     if (linkedTaskId) setTasks(current => current.filter(task => task.id !== linkedTaskId));
     notify(linkedTaskId ? 'Event and linked task removed' : 'Event removed', 'warn');
   };
-  const applyAssistantCommands = (plan: AssistantCommandPlan): string | undefined => {
-    if (!plan.commands.length) return "No planner changes were proposed. Revise the request and try again.";
-    const result = applyAssistantPlan(plan, { tasks, projects, events }, uid);
-    if (!result.ok) return result.error;
-    setTasks(result.snapshot.tasks);
-    setProjects(result.snapshot.projects);
-    setEvents(result.snapshot.events);
-    notify(`${plan.commands.length} planner ${plan.commands.length === 1 ? 'change' : 'changes'} applied`);
-    return undefined;
-  };
   const saveProject = (draft: Omit<Project, 'id'>, id?: string) => {
     const normalizedDraft = { ...draft, progress: id ? projects.find(project => project.id === id)?.progress ?? 0 : 0 };
     if (id) setProjects(current => current.map(project => project.id === id ? { ...project, ...normalizedDraft } : project));
@@ -1135,7 +1018,7 @@ function PlannerWorkspace({
   }, [projects, search, tasks, setLocation]);
 
   return (
-    <div className="min-h-[100dvh] bg-background">
+    <div className="relative isolate min-h-[100dvh] bg-background" data-workspace-root>
       <WorkspaceShell
         search={search}
         setSearch={setSearch}
@@ -1144,6 +1027,14 @@ function PlannerWorkspace({
         setMobileNav={setMobileNav}
         onQuickAdd={() => setTaskModal({ open: true })}
         onOpenComputer={() => setComputerOpen(true)}
+        onExploreSpring={() => setSpringWorldOpen(true)}
+        showExploreSpring={palette === 'spring'}
+        onExploreSummer={() => setSummerWorldOpen(true)}
+        showExploreSummer={palette === 'summer'}
+        onExploreAutumn={() => setAutumnWorldOpen(true)}
+        showExploreAutumn={palette === 'autumn'}
+        onExploreWinter={() => setWinterWorldOpen(true)}
+        showExploreWinter={palette === 'winter'}
         accountName={accountName}
         accountEmail={accountEmail}
         accountImageUrl={accountImageUrl}
@@ -1170,6 +1061,15 @@ function PlannerWorkspace({
                 </div>
               </div>
             </section>
+          )}
+          {palette === 'winter' && (
+            <Suspense fallback={null}>
+              <WinterWorldFeature
+                userId={userId}
+                open={winterWorldOpen}
+                onOpenChange={setWinterWorldOpen}
+              />
+            </Suspense>
           )}
           {storageSaveFailed && (
             <section
@@ -1247,20 +1147,6 @@ function PlannerWorkspace({
           <Switch>
             <Route path="/">{() => <Dashboard tasks={tasks} projects={projects} events={events} onToggle={toggleTask} onAdd={() => setTaskModal({ open: true })} focusMode={focusMode} compactRows={dense} weekStart={weekStart} />}</Route>
             <Route path="/tasks">{() => <TasksView tasks={tasks} projects={projects} onToggle={toggleTask} onDelete={deleteTask} onEdit={task => setTaskModal({ open: true, task })} onAdd={() => setTaskModal({ open: true })} compactRows={dense} />}</Route>
-            <Route path="/assistant">{() => <div className="animate-in space-y-5">
-              <PageIntro eyebrow="Your AI · your planner" title="Give your planner a command." description="Connect OpenAI or Anthropic, describe what should change, then review every proposed edit before applying it." />
-              <AICommandPanel
-                provider={assistantProvider}
-                apiKey={assistantApiKey}
-                onProviderChange={setAssistantProvider}
-                onApiKeyChange={setAssistantApiKey}
-                tasks={assistantTasks}
-                projects={assistantProjects}
-                events={assistantEvents}
-                weekStart={weekStart}
-                onApply={applyAssistantCommands}
-              />
-            </div>}</Route>
             <Route path="/calendar">{() => <CalendarView
               events={events}
               tasks={tasks}
@@ -1271,7 +1157,7 @@ function PlannerWorkspace({
               weekStart={weekStart}
             />}</Route>
             <Route path="/projects">{() => <ProjectsView projects={projects} tasks={tasks} onSave={saveProject} onDelete={deleteProject} onAddTask={projectId => setTaskModal({ open: true, projectId })} />}</Route>
-            <Route path="/settings">{() => <SettingsView accountName={accountName} accountEmail={accountEmail} accountImageUrl={accountImageUrl} isSignedIn={Boolean(isSignedIn)} guestMode={guestMode} focusMode={focusMode} setFocusMode={setFocusMode} compactRows={dense} setCompactRows={setDense} weekStart={weekStart} setWeekStart={setWeekStart} onDownload={downloadPlannerCopy} downloadFailed={downloadFailed} onImport={replacePlannerData} onRemoveLocalPlanner={handleRemoveLocalPlanner} mcpUrl={mcpUrl} onPlannerChanged={refreshFromServer} />}</Route>
+            <Route path="/settings">{() => <SettingsView accountName={accountName} accountEmail={accountEmail} accountImageUrl={accountImageUrl} isSignedIn={Boolean(isSignedIn)} guestMode={guestMode} focusMode={focusMode} setFocusMode={setFocusMode} compactRows={dense} setCompactRows={setDense} weekStart={weekStart} setWeekStart={setWeekStart} onDownload={downloadPlannerCopy} downloadFailed={downloadFailed} onImport={replacePlannerData} onRemoveLocalPlanner={handleRemoveLocalPlanner} />}</Route>
             <Route>{() => <NotFoundView />}</Route>
           </Switch>
         </>
@@ -1300,10 +1186,36 @@ function PlannerWorkspace({
         onApplySessions={applyComputerSessions}
         onApplyWeek={applyComputerWeek}
         onApplyMoves={applyComputerMoves}
-        onCreateTask={createComputerTask}
         onSavePreferences={saveComputerPreferences}
         onUndoLast={undoComputerChange}
       />
+      {palette === 'spring' && (
+        <Suspense fallback={null}>
+          <SpringWorldFeature
+            userId={userId}
+            open={springWorldOpen}
+            onOpenChange={setSpringWorldOpen}
+          />
+        </Suspense>
+      )}
+      {palette === 'summer' && (
+        <Suspense fallback={null}>
+          <SummerWorldFeature
+            userId={userId}
+            open={summerWorldOpen}
+            onOpenChange={setSummerWorldOpen}
+          />
+        </Suspense>
+      )}
+      {palette === 'autumn' && (
+        <Suspense fallback={null}>
+          <AutumnWorldFeature
+            userId={userId}
+            open={autumnWorldOpen}
+            onOpenChange={setAutumnWorldOpen}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -1313,12 +1225,14 @@ const navItems = [
   { href: '/tasks', label: 'Tasks', icon: CheckSquare2 },
   { href: '/calendar', label: 'Calendar', icon: CalendarDays },
   { href: '/projects', label: 'Projects', icon: FolderKanban },
-  { href: '/assistant', label: 'AI Console', icon: Command },
 ];
 
-function WorkspaceShell({ children, search, setSearch, searchResults, mobileNav, setMobileNav, onQuickAdd, onOpenComputer, accountName, accountEmail, accountImageUrl, isSignedIn, guestMode, onExitGuest }: {
+function WorkspaceShell({ children, search, setSearch, searchResults, mobileNav, setMobileNav, onQuickAdd, onOpenComputer, onExploreSpring, showExploreSpring, onExploreSummer, showExploreSummer, onExploreAutumn, showExploreAutumn, onExploreWinter, showExploreWinter, accountName, accountEmail, accountImageUrl, isSignedIn, guestMode, onExitGuest }: {
   children: ReactNode; search: string; setSearch: (value: string) => void; searchResults: { type: string; label: string; meta: string; onSelect: () => void }[];
   mobileNav: boolean; setMobileNav: (value: boolean) => void; onQuickAdd: () => void; onOpenComputer: () => void;
+  onExploreSpring: () => void; showExploreSpring: boolean; onExploreSummer: () => void; showExploreSummer: boolean;
+  onExploreAutumn: () => void; showExploreAutumn: boolean;
+  onExploreWinter: () => void; showExploreWinter: boolean;
   accountName: string; accountEmail: string; accountImageUrl?: string; isSignedIn: boolean; guestMode: boolean; onExitGuest?: () => void;
 }) {
   const [location] = useLocation();
@@ -1326,8 +1240,8 @@ function WorkspaceShell({ children, search, setSearch, searchResults, mobileNav,
   const firstName = accountName.split(/\s+/)[0];
   const pageTitle = location === '/' ? (isSignedIn ? `Good morning, ${firstName}` : 'Good morning') : navItems.find(item => item.href === location)?.label ?? 'Workspace';
   return (
-    <div className="flex min-h-[100dvh]">
-      <aside className={`fixed inset-y-0 left-0 z-50 flex w-[252px] flex-col bg-sidebar px-4 py-5 text-sidebar-foreground transition-transform duration-300 lg:translate-x-0 ${mobileNav ? 'translate-x-0' : '-translate-x-full'}`} data-testid="sidebar">
+    <div className="relative z-10 flex min-h-[100dvh]">
+      <aside className={`fixed inset-y-0 left-0 z-50 flex w-[252px] flex-col border-r border-sidebar-border bg-sidebar/95 px-4 py-5 text-sidebar-foreground backdrop-blur-xl transition-transform duration-300 lg:translate-x-0 ${mobileNav ? 'translate-x-0' : '-translate-x-full'}`} data-testid="sidebar">
         <div className="mb-8 flex items-center justify-between px-3">
           <Link href="/" onClick={() => setMobileNav(false)} className="flex items-center gap-3" data-testid="link-brand">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground shadow-lg"><Target size={19} strokeWidth={2.5} /></span>
@@ -1393,12 +1307,64 @@ function WorkspaceShell({ children, search, setSearch, searchResults, mobileNav,
       </aside>
       {mobileNav && <button aria-label="Close navigation" onClick={() => setMobileNav(false)} className="fixed inset-0 z-40 bg-overlay-scrim-strong/45 lg:hidden" data-testid="button-nav-backdrop" />}
       <main className="min-w-0 flex-1 lg:ml-[252px]">
-        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-border/80 bg-background/90 px-5 backdrop-blur-md sm:px-8 lg:px-10" data-testid="top-header">
+        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-border/75 bg-background/80 px-5 backdrop-blur-xl sm:px-8 lg:px-10" data-testid="top-header">
           <div className="flex items-center gap-3">
             <button onClick={() => setMobileNav(true)} className="rounded-lg p-2 text-muted-foreground hover:bg-secondary lg:hidden" aria-label="Open navigation" aria-expanded={mobileNav} data-testid="button-open-mobile-nav"><Menu size={20} /></button>
             <div><p className="font-mono-custom text-[10px] uppercase tracking-[.13em] text-muted-foreground">{location === '/' ? today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : 'Your workspace'}</p><h1 className="font-display text-xl font-bold tracking-[-.04em] sm:text-2xl" data-testid="text-active-title">{pageTitle}</h1></div>
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
+            {showExploreSpring && (
+              <button
+                type="button"
+                onClick={onExploreSpring}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card/90 text-primary transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:w-auto sm:gap-2 sm:px-3"
+                aria-label="Explore the Spring garden"
+                title="Explore the Spring garden"
+                data-testid="button-explore-spring"
+              >
+                <Flower2 size={16} aria-hidden="true" />
+                <span className="hidden text-[11px] font-bold sm:inline">Explore</span>
+              </button>
+            )}
+            {showExploreSummer && (
+              <button
+                type="button"
+                onClick={onExploreSummer}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card/90 text-primary transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:w-auto sm:gap-2 sm:px-3"
+                aria-label="Explore the Summer playground"
+                title="Explore the Summer playground"
+                data-testid="button-explore-summer"
+              >
+                <Sun size={16} aria-hidden="true" />
+                <span className="hidden text-[11px] font-bold sm:inline">Explore</span>
+              </button>
+            )}
+            {showExploreAutumn && (
+              <button
+                type="button"
+                onClick={onExploreAutumn}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card/90 text-primary transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:w-auto sm:gap-2 sm:px-3"
+                aria-label="Explore the Autumn forest"
+                title="Explore the Autumn forest"
+                data-testid="button-explore-autumn"
+              >
+                <Leaf size={16} aria-hidden="true" />
+                <span className="hidden text-[11px] font-bold sm:inline">Explore</span>
+              </button>
+            )}
+            {showExploreWinter && (
+              <button
+                type="button"
+                onClick={onExploreWinter}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card/90 text-primary transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:w-auto sm:gap-2 sm:px-3"
+                aria-label="Explore the Winter world"
+                title="Explore the Winter world"
+                data-testid="button-explore-winter"
+              >
+                <Snowflake size={16} aria-hidden="true" />
+                <span className="hidden text-[11px] font-bold sm:inline">Explore</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onOpenComputer}
@@ -1531,9 +1497,6 @@ function Dashboard({ tasks, projects, events, onToggle, onAdd, focusMode, compac
           ? upcomingEvents.map(event => <div key={event.id} className="flex items-center gap-3 border-b border-border py-3 last:border-0"><span className={`h-2 w-2 rounded-full ${event.color === 'coral' ? 'bg-accent' : event.color === 'gold' ? 'bg-tone-warn-solid' : event.color === 'lilac' ? 'bg-tone-lilac-solid' : 'bg-primary'}`} /><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold">{event.title}</p><p className="mt-0.5 font-mono-custom text-[10px] text-muted-foreground">{formatShortDate(event.date)} · {formatTime(event.startMinutes)} — {formatTime(event.endMinutes)}</p></div><Clock3 size={15} className="text-muted-foreground" /></div>)
           : <p className="py-4 text-xs text-muted-foreground">Nothing scheduled ahead. Add an event from your calendar.</p>}
       </div>
-    </section>
-    <section className="mt-5">
-      <Link href="/assistant" className="relative block overflow-hidden rounded-2xl bg-panel-ink p-6 text-panel-ink-text transition-transform hover:-translate-y-0.5 sm:p-7" data-testid="link-dashboard-ai-console"><div className="absolute right-[-30px] top-[-40px] h-40 w-40 rounded-full border-[22px] border-panel-ink-rule/20" /><div className="relative max-w-lg"><span className="mb-5 flex items-center gap-2 text-xs font-bold text-panel-ink-accent"><Command size={15} />Your AI, your planner</span><h3 className="font-display text-2xl font-bold leading-tight tracking-[-.04em] sm:text-3xl">Make planner changes with your own AI.</h3><p className="mt-3 max-w-md text-sm leading-relaxed text-panel-ink-text-soft">Connect OpenAI or Anthropic, describe what should change, and review every proposed command before it updates your tasks, projects, or calendar.</p><span className="mt-5 inline-flex items-center gap-2 rounded-xl bg-tone-coral-solid px-4 py-2.5 text-xs font-bold text-tone-danger-text-strong">Open AI command panel <ArrowUpRight size={14} /></span></div></Link>
     </section>
   </div>;
 }
@@ -1685,7 +1648,7 @@ function CalendarView({
       title="Make time visible."
       description="Tasks with start and end times appear on the calendar; untimed tasks stay in your task list."
       action={<div className="flex flex-wrap items-center justify-end gap-2">
-        <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+        <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1" data-testid="calendar-week-switcher">
           <button onClick={() => setWeekOffset(offset => offset - 1)} className="grid h-9 w-9 place-items-center rounded-lg text-lg font-bold text-muted-foreground hover:bg-secondary hover:text-foreground" aria-label="Previous week" data-testid="button-calendar-previous-week">←</button>
           <button onClick={() => setWeekOffset(0)} className="rounded-lg px-2.5 py-2 text-xs font-bold text-muted-foreground hover:bg-secondary hover:text-foreground" data-testid="button-calendar-today">Today</button>
           <button onClick={() => setWeekOffset(offset => offset + 1)} className="grid h-9 w-9 place-items-center rounded-lg text-lg font-bold text-muted-foreground hover:bg-secondary hover:text-foreground" aria-label="Next week" data-testid="button-calendar-next-week">→</button>
@@ -1693,7 +1656,7 @@ function CalendarView({
         <button onClick={() => onAdd(weekOffset === 0 ? dayKey(today) : dateForColumn(days[0]), calendarStart)} className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground" data-testid="button-calendar-add"><CalendarPlus size={17} />Add event</button>
       </div>}
     />
-    <div className="surface overflow-x-auto rounded-2xl">
+    <div className="surface overflow-x-auto rounded-2xl" data-testid="calendar-surface">
       <div className="min-w-[760px] p-4 sm:p-6">
         <div className="grid grid-cols-[62px_repeat(7,minmax(92px,1fr))] border-b border-border">
           <div />
@@ -1771,7 +1734,7 @@ function ProjectsView({ projects, tasks, onSave, onDelete, onAddTask }: {
   </div>;
 }
 
-function SettingsView({ accountName, accountEmail, accountImageUrl, isSignedIn, guestMode, focusMode, setFocusMode, compactRows, setCompactRows, weekStart, setWeekStart, onDownload, downloadFailed, onImport, onRemoveLocalPlanner, mcpUrl, onPlannerChanged }: {
+function SettingsView({ accountName, accountEmail, accountImageUrl, isSignedIn, guestMode, focusMode, setFocusMode, compactRows, setCompactRows, weekStart, setWeekStart, onDownload, downloadFailed, onImport, onRemoveLocalPlanner }: {
   accountName: string;
   accountEmail: string;
   accountImageUrl?: string;
@@ -1787,8 +1750,6 @@ function SettingsView({ accountName, accountEmail, accountImageUrl, isSignedIn, 
   downloadFailed: boolean;
   onImport: (data: PlannerData) => void;
   onRemoveLocalPlanner: () => boolean;
-  mcpUrl: string;
-  onPlannerChanged?: () => void;
 }) {
   const [importPreview, setImportPreview] = useState<PlannerData | null>(null);
   const [importError, setImportError] = useState('');
@@ -1829,36 +1790,62 @@ function SettingsView({ accountName, accountEmail, accountImageUrl, isSignedIn, 
      <SettingsSection icon={<UserRound size={18} />} title="Profile" note="Your signed-in student account"><div className="flex items-center gap-4"><AccountAvatar name={accountName} imageUrl={accountImageUrl} size="h-14 w-14 text-base" /><div className="min-w-0"><p className="text-sm font-bold">{accountName}</p><p className="text-xs text-muted-foreground">{accountEmail || (isSignedIn ? 'No email address on this account' : 'Sign in to view your account details')}</p></div></div></SettingsSection>
     <AppearanceSettings />
     <SettingsSection icon={<SlidersHorizontal size={18} />} title="Workspace defaults" note="Small details that shape your day"><SettingToggle label="Focus mode" description="Keep the dashboard list centered on urgent and high-priority tasks." value={focusMode} onChange={() => setFocusMode(!focusMode)} testId="toggle-focus-mode" /><SettingToggle label="Compact task rows" description="Fit more of your list on screen." value={compactRows} onChange={() => setCompactRows(!compactRows)} testId="toggle-dense-layout" /><div className="flex items-center justify-between border-t border-border py-4"><div><p className="text-sm font-bold">Week starts on</p><p className="mt-1 text-xs text-muted-foreground">Used by your calendar and weekly task summary.</p></div><select value={weekStart} onChange={event => setWeekStart(event.target.value as WeekStart)} className="rounded-lg border border-border bg-card px-3 py-2 text-xs font-bold outline-none" data-testid="select-week-start"><option value="monday">Monday</option><option value="sunday">Sunday</option></select></div></SettingsSection>
-     {!guestMode && isSignedIn && <SettingsSection icon={<Bot size={18} />} title="AI assistants" note="ChatGPT, Claude, and other MCP apps"><AiIntegrationsSettings mcpUrl={mcpUrl} onPlannerChanged={onPlannerChanged} /></SettingsSection>}
-     <SettingsSection icon={<ShieldCheck size={18} />} title="Your data" note="Saved in this browser">       <div className="flex items-center gap-3 rounded-xl bg-tone-success-bg p-4 text-tone-success-text"><LockKeyhole size={18} /><p className="text-xs leading-relaxed"><strong>Your planner is saved in this browser on this device.</strong> It is not backed up or synced. Clearing this browser’s site data removes it.</p></div>
-       <div className="flex flex-col gap-3 border-t border-border py-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-bold">Download a copy</p><p className="mt-1 text-xs text-muted-foreground">Save your tasks, calendar, projects, and preferences to a JSON file.</p></div><button type="button" onClick={onDownload} className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90" data-testid="button-download-planner"><FileDown size={16} />Download planner data</button></div>
-       {downloadFailed && <p role="alert" className="rounded-lg bg-tone-danger-bg px-3 py-2 text-xs font-semibold text-tone-danger-text" data-testid="text-download-error">Your planner copy could not be downloaded. Check your browser’s download settings and try again.</p>}
-       <div className="rounded-xl border border-tone-warn-border bg-tone-warn-bg p-4 text-xs leading-relaxed text-tone-warn-text-strong"><strong>Keep this file private.</strong> It may contain private study details, including task titles, project notes, and calendar events.</div>
-       <div className="flex flex-col gap-3 border-t border-border py-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-bold">Import a planner copy</p><p className="mt-1 text-xs text-muted-foreground">Choose a Productivio JSON file to validate it before replacing your current planner.</p></div><label className="flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground hover:bg-secondary" data-testid="label-import-planner"><Upload size={16} />Choose planner file<input type="file" accept=".json,application/json" onChange={selectImportFile} className="sr-only" aria-label="Choose a Productivio planner file" data-testid="input-import-planner" /></label></div>
-       {importError && <p role="alert" className="rounded-lg bg-tone-danger-bg px-3 py-2 text-xs font-semibold text-tone-danger-text" data-testid="text-import-error">{importError}</p>}
-       {importSuccess && <p role="status" className="rounded-lg bg-tone-success-bg px-3 py-2 text-xs font-semibold text-tone-success-text" data-testid="text-import-success">{importSuccess}</p>}
-       {isSignedIn && !guestMode && (
-         <div className="flex flex-col gap-3 border-t border-border py-4 sm:flex-row sm:items-center sm:justify-between">
+     <SettingsSection icon={<ShieldCheck size={18} />} title="Your data" note="Private, portable, and in your control">
+       <div className="space-y-4 py-2">
+         <div className="flex items-start gap-3 rounded-2xl border border-tone-success-border/70 bg-tone-success-bg/70 p-4 sm:p-5">
+           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-card/80 text-tone-success-text"><LockKeyhole size={17} /></span>
            <div>
-             <p className="text-sm font-bold">Remove planner from this browser</p>
-             <p className="mt-1 text-xs text-muted-foreground">Delete only your saved planner data from this shared browser. Other student accounts and guest planners are not affected.</p>
+             <p className="text-sm font-bold text-tone-success-text-strong">Stored on this device</p>
+             <p className="mt-1 text-xs leading-relaxed text-tone-success-text">Your planner is saved in this browser only. It is not backed up or synced, and clearing this browser’s site data removes it.</p>
            </div>
-           <button
-             type="button"
-             onClick={() => {
-               setRemoveSuccess('');
-               setRemoveError('');
-               setConfirmRemoveOpen(true);
-             }}
-             className="flex shrink-0 items-center justify-center gap-2 rounded-xl border border-tone-danger-border bg-tone-danger-bg px-4 py-2.5 text-xs font-bold text-tone-danger-text hover:bg-tone-danger-bg-strong"
-             data-testid="button-remove-local-planner"
-           >
-             <Trash2 size={16} />Remove local planner
-           </button>
          </div>
-       )}
-       {removeError && <p role="alert" className="rounded-lg bg-tone-danger-bg px-3 py-2 text-xs font-semibold text-tone-danger-text" data-testid="text-remove-local-error">{removeError}</p>}
-       {removeSuccess && <p role="status" className="rounded-lg bg-tone-success-bg px-3 py-2 text-xs font-semibold text-tone-success-text" data-testid="text-remove-local-success">{removeSuccess}</p>}
+
+         <div className="grid gap-3 lg:grid-cols-2">
+           <div className="flex flex-col rounded-2xl border border-border/80 bg-secondary/30 p-4 sm:p-5">
+             <span className="mb-4 grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"><FileDown size={18} /></span>
+             <p className="text-sm font-bold">Download a copy</p>
+             <p className="mt-1 flex-1 text-xs leading-relaxed text-muted-foreground">Export your tasks, calendar, projects, and preferences to a planner file.</p>
+             <button type="button" onClick={onDownload} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:opacity-90 sm:w-fit" data-testid="button-download-planner"><FileDown size={15} />Download planner data</button>
+           </div>
+           <div className="flex flex-col rounded-2xl border border-border/80 bg-secondary/30 p-4 sm:p-5">
+             <span className="mb-4 grid h-10 w-10 place-items-center rounded-xl bg-secondary text-foreground"><Upload size={18} /></span>
+             <p className="text-sm font-bold">Import a planner copy</p>
+             <p className="mt-1 flex-1 text-xs leading-relaxed text-muted-foreground">Select a Productivio planner file. We’ll validate it before replacing your current data.</p>
+             <label className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground transition-colors hover:bg-secondary sm:w-fit" data-testid="label-import-planner"><Upload size={15} />Choose planner file<input type="file" accept=".json,application/json" onChange={selectImportFile} className="sr-only" aria-label="Choose a Productivio planner file" data-testid="input-import-planner" /></label>
+           </div>
+         </div>
+
+         <div className="flex items-start gap-3 rounded-xl border border-tone-warn-border/80 bg-tone-warn-bg/70 px-4 py-3 text-tone-warn-text-strong">
+           <ShieldCheck size={16} className="mt-0.5 shrink-0" />
+           <p className="text-[11px] leading-relaxed"><strong>Keep planner files private.</strong> Exports may contain personal study details, task titles, project notes, and calendar events.</p>
+         </div>
+
+         {downloadFailed && <p role="alert" className="rounded-xl border border-tone-danger-border bg-tone-danger-bg px-4 py-3 text-xs font-semibold text-tone-danger-text" data-testid="text-download-error">Your planner copy could not be downloaded. Check your browser’s download settings and try again.</p>}
+         {importError && <p role="alert" className="rounded-xl border border-tone-danger-border bg-tone-danger-bg px-4 py-3 text-xs font-semibold text-tone-danger-text" data-testid="text-import-error">{importError}</p>}
+         {importSuccess && <p role="status" className="rounded-xl border border-tone-success-border bg-tone-success-bg px-4 py-3 text-xs font-semibold text-tone-success-text" data-testid="text-import-success">{importSuccess}</p>}
+         {isSignedIn && !guestMode && (
+           <div className="flex flex-col gap-4 rounded-2xl border border-tone-danger-border/70 bg-tone-danger-bg/50 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+             <div>
+               <p className="text-sm font-bold text-tone-danger-text-strong">Remove planner from this browser</p>
+               <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">Delete only your saved planner data from this shared browser. Other student accounts and guest planners are not affected.</p>
+             </div>
+             <button
+               type="button"
+               onClick={() => {
+                 setRemoveSuccess('');
+                 setRemoveError('');
+                 setConfirmRemoveOpen(true);
+               }}
+               className="flex shrink-0 items-center justify-center gap-2 rounded-xl border border-tone-danger-border bg-card px-4 py-2.5 text-xs font-bold text-tone-danger-text transition-colors hover:bg-tone-danger-bg"
+               data-testid="button-remove-local-planner"
+             >
+               <Trash2 size={15} />Remove local planner
+             </button>
+           </div>
+         )}
+         {removeError && <p role="alert" className="rounded-xl border border-tone-danger-border bg-tone-danger-bg px-4 py-3 text-xs font-semibold text-tone-danger-text" data-testid="text-remove-local-error">{removeError}</p>}
+         {removeSuccess && <p role="status" className="rounded-xl border border-tone-success-border bg-tone-success-bg px-4 py-3 text-xs font-semibold text-tone-success-text" data-testid="text-remove-local-success">{removeSuccess}</p>}
+       </div>
      </SettingsSection>
    </div></div>
    {confirmRemoveOpen && <ModalShell title="Remove planner from this browser?" onClose={() => setConfirmRemoveOpen(false)}>
@@ -1911,6 +1898,9 @@ function TaskModal({ task, scheduledEvent, projects, initialDate, initialProject
   const [category, setCategory] = useState(task?.category ?? 'Personal');
   const [priority, setPriority] = useState<Priority>(task?.priority ?? 'medium');
   const [projectId, setProjectId] = useState(task?.projectId ?? initialProjectId ?? '');
+  const [duration, setDuration] = useState(task?.durationMinutes?.toString() ?? '');
+  const [earliestStart, setEarliestStart] = useState(task?.earliestStart ?? '');
+  const [splittable, setSplittable] = useState(task?.splittable ?? false);
   const [startTime, setStartTime] = useState(scheduledEvent
     ? `${String(Math.floor(scheduledEvent.startMinutes / 60)).padStart(2, '0')}:${String(scheduledEvent.startMinutes % 60).padStart(2, '0')}`
     : '');
@@ -1922,6 +1912,13 @@ function TaskModal({ task, scheduledEvent, projects, initialDate, initialProject
     event.preventDefault();
     if (!title.trim()) return setProblem('Give the task a name.');
     if (!date) return setProblem('Choose a due date for the task.');
+    const durationMinutes = duration.trim() ? Number(duration) : undefined;
+    if (durationMinutes !== undefined && (!Number.isInteger(durationMinutes) || durationMinutes <= 0 || durationMinutes > 1440)) {
+      return setProblem('Enter a time estimate from 1 to 1440 minutes.');
+    }
+    if (earliestStart && earliestStart > date) {
+      return setProblem('The earliest start cannot be after the due date.');
+    }
     if (Boolean(startTime) !== Boolean(endTime)) {
       return setProblem('Enter both a start and end time, or leave both blank.');
     }
@@ -1945,6 +1942,10 @@ function TaskModal({ task, scheduledEvent, projects, initialDate, initialProject
       category,
       priority,
       projectId: projectId || undefined,
+      durationMinutes,
+      remainingMinutes: durationMinutes,
+      earliestStart: earliestStart || undefined,
+      splittable,
       scheduledStartMinutes,
       scheduledEndMinutes,
     }, task?.id);
@@ -1965,6 +1966,44 @@ function TaskModal({ task, scheduledEvent, projects, initialDate, initialProject
           <input value={category} onChange={event => setCategory(event.target.value)} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary" data-testid="input-task-category" />
         </label>
       </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label>
+          <span className="mb-1.5 block text-xs font-bold">Time estimate (minutes, optional)</span>
+          <input
+            type="number"
+            min="1"
+            max="1440"
+            step="1"
+            inputMode="numeric"
+            value={duration}
+            onChange={event => setDuration(event.target.value)}
+            placeholder="e.g. 60"
+            className="h-11 w-full rounded-xl border border-border bg-background px-3 text-xs outline-none focus:border-primary"
+            data-testid="input-task-duration"
+          />
+        </label>
+        <label>
+          <span className="mb-1.5 block text-xs font-bold">Earliest start (optional)</span>
+          <input
+            type="date"
+            value={earliestStart}
+            onChange={event => setEarliestStart(event.target.value)}
+            className="h-11 w-full rounded-xl border border-border bg-background px-3 text-xs outline-none focus:border-primary"
+            data-testid="input-task-earliest"
+          />
+        </label>
+      </div>
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <input
+          type="checkbox"
+          checked={splittable}
+          onChange={event => setSplittable(event.target.checked)}
+          className="h-4 w-4"
+          data-testid="checkbox-task-splittable"
+        />
+        This task can be split across study sessions
+      </label>
+      {problem && <p role="alert" className="text-[11px] font-semibold text-tone-danger-text" data-testid="task-form-problem">{problem}</p>}
       <div>
         <span className="mb-1.5 block text-xs font-bold">Calendar time</span>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -1978,7 +2017,6 @@ function TaskModal({ task, scheduledEvent, projects, initialDate, initialProject
           </label>
         </div>
         <p className="mt-2 text-[10px] text-muted-foreground">Optional. Add both times to place this task on the calendar for its due date.</p>
-        {problem && <p role="alert" className="mt-2 text-[11px] font-semibold text-tone-danger-text" data-testid="task-form-problem">{problem}</p>}
       </div>
       <label className="block">
         <span className="mb-1.5 block text-xs font-bold">Project</span>
@@ -2241,10 +2279,8 @@ function App() {
       <Route path="/sign-in/*?" component={SignInPage} />
       <Route path="/sign-up/*?" component={SignUpPage} />
       <Route path="/sign-up-complete" component={SignUpCompleteRoute} />
-      <Route path="/connect-ai" component={ConnectAiPage} />
       <Route path="/" component={() => <StudentWorkspaceRoute publicLanding />} />
       <Route path="/tasks" component={() => <StudentWorkspaceRoute />} />
-      <Route path="/assistant" component={() => <StudentWorkspaceRoute />} />
       <Route path="/calendar" component={() => <StudentWorkspaceRoute />} />
       <Route path="/projects" component={() => <StudentWorkspaceRoute />} />
       <Route path="/settings" component={() => <StudentWorkspaceRoute />} />

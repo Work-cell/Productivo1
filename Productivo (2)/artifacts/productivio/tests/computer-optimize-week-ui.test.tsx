@@ -30,6 +30,13 @@ const snapshot: PlannerSnapshot = {
 let counter = 0;
 const nextId = () => `gen-${counter++}`;
 
+const openWeekOperation = async () => {
+  fireEvent.click(screen.getByTestId('computer-operation-IMPROVE_SCHEDULE'));
+  await waitFor(() => expect(screen.getByTestId('button-schedule-plan-week')).not.toBeNull());
+  fireEvent.click(screen.getByTestId('button-schedule-plan-week'));
+  await waitFor(() => expect(screen.getByTestId('button-optimize-week-run')).not.toBeNull());
+};
+
 function Harness({ onSnapshot }: { onSnapshot?: (events: CalendarEvent[]) => void }) {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [lastChange, setLastChange] = useState<{ record: UndoRecord; expected: SchedulingEvent[] } | null>(null);
@@ -101,15 +108,14 @@ afterEach(() => cleanup());
 describe('Optimize my week, end to end', () => {
   it('opens from the ready menu entry', async () => {
     render(<Harness />);
-    fireEvent.click(screen.getByTestId('computer-operation-OPTIMIZE_WEEK'));
+    await openWeekOperation();
     await waitFor(() => expect(screen.getByTestId('optimize-week-operation')).not.toBeNull());
     expect(screen.getByTestId('button-optimize-week-run')).not.toBeNull();
   });
 
   it('builds a week and shows the per-day breakdown', async () => {
     render(<Harness />);
-    fireEvent.click(screen.getByTestId('computer-operation-OPTIMIZE_WEEK'));
-    await waitFor(() => expect(screen.getByTestId('button-optimize-week-run')).not.toBeNull());
+    await openWeekOperation();
     fireEvent.click(screen.getByTestId('button-optimize-week-run'));
 
     await waitFor(() => expect(screen.getByTestId('optimize-week-result')).not.toBeNull());
@@ -121,8 +127,7 @@ describe('Optimize my week, end to end', () => {
   it('writes every session to the calendar with its own task title', async () => {
     let written: CalendarEvent[] = [];
     render(<Harness onSnapshot={events => { written = events; }} />);
-    fireEvent.click(screen.getByTestId('computer-operation-OPTIMIZE_WEEK'));
-    await waitFor(() => expect(screen.getByTestId('button-optimize-week-run')).not.toBeNull());
+    await openWeekOperation();
     fireEvent.click(screen.getByTestId('button-optimize-week-run'));
     await waitFor(() => expect(screen.getByTestId('button-optimize-week-apply')).not.toBeNull());
     fireEvent.click(screen.getByTestId('button-optimize-week-apply'));
@@ -137,8 +142,7 @@ describe('Optimize my week, end to end', () => {
   it('never writes a session on top of the existing lecture', async () => {
     let written: CalendarEvent[] = [];
     render(<Harness onSnapshot={events => { written = events; }} />);
-    fireEvent.click(screen.getByTestId('computer-operation-OPTIMIZE_WEEK'));
-    await waitFor(() => expect(screen.getByTestId('button-optimize-week-run')).not.toBeNull());
+    await openWeekOperation();
     fireEvent.click(screen.getByTestId('button-optimize-week-run'));
     await waitFor(() => expect(screen.getByTestId('button-optimize-week-apply')).not.toBeNull());
     fireEvent.click(screen.getByTestId('button-optimize-week-apply'));
@@ -153,8 +157,7 @@ describe('Optimize my week, end to end', () => {
 
   it('undoes the whole week in one step', async () => {
     render(<Harness />);
-    fireEvent.click(screen.getByTestId('computer-operation-OPTIMIZE_WEEK'));
-    await waitFor(() => expect(screen.getByTestId('button-optimize-week-run')).not.toBeNull());
+    await openWeekOperation();
     fireEvent.click(screen.getByTestId('button-optimize-week-run'));
     await waitFor(() => expect(screen.getByTestId('button-optimize-week-apply')).not.toBeNull());
     fireEvent.click(screen.getByTestId('button-optimize-week-apply'));
@@ -175,8 +178,7 @@ describe('Optimize my week, end to end', () => {
         onApplyWeek={() => ({ ok: false, error: 'That time is no longer free, so nothing was added.' })}
       />,
     );
-    fireEvent.click(screen.getByTestId('computer-operation-OPTIMIZE_WEEK'));
-    await waitFor(() => expect(screen.getByTestId('button-optimize-week-run')).not.toBeNull());
+    await openWeekOperation();
     fireEvent.click(screen.getByTestId('button-optimize-week-run'));
     await waitFor(() => expect(screen.getByTestId('button-optimize-week-apply')).not.toBeNull());
     fireEvent.click(screen.getByTestId('button-optimize-week-apply'));

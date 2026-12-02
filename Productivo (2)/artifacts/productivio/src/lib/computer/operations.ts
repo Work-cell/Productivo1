@@ -11,11 +11,8 @@
  */
 
 export type ComputerOperationId =
-  | 'OPTIMIZE_WEEK'
+  | 'IMPROVE_SCHEDULE'
   | 'FIND_SUITABLE_TIME'
-  | 'ADD_TASK'
-  | 'REORGANIZE_DAY'
-  | 'RESOLVE_CONFLICTS'
   | 'PREFERENCES';
 
 export type ComputerOperation = {
@@ -30,33 +27,15 @@ export type ComputerOperation = {
 
 export const COMPUTER_OPERATIONS: readonly ComputerOperation[] = [
   {
+    id: 'IMPROVE_SCHEDULE',
+    title: 'Improve my schedule',
+    description: 'Plan upcoming work or safely fix conflicts from one place.',
+    available: true,
+  },
+  {
     id: 'FIND_SUITABLE_TIME',
     title: 'Find a suitable time',
     description: 'Suggest open slots for a task, then schedule it once you agree.',
-    available: true,
-  },
-  {
-    id: 'OPTIMIZE_WEEK',
-    title: 'Optimize my week',
-    description: 'Lay out the week around your fixed commitments and deadlines.',
-    available: true,
-  },
-  {
-    id: 'ADD_TASK',
-    title: 'Add a new task',
-    description: 'Capture work with a duration and deadline, then place it.',
-    available: true,
-  },
-  {
-    id: 'REORGANIZE_DAY',
-    title: 'Reorganize my day',
-    description: 'Reshuffle today around what changed, keeping fixed events put.',
-    available: true,
-  },
-  {
-    id: 'RESOLVE_CONFLICTS',
-    title: 'Resolve conflicts',
-    description: 'Find overlapping or over-packed time and rank the fixes.',
     available: true,
   },
   {

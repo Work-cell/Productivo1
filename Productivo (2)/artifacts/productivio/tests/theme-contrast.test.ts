@@ -15,9 +15,9 @@ import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(path.resolve(__dirname, '../src/index.css'), 'utf8');
 
-function tokensBetween(startMarker: string, endMarker?: string) {
-  const start = css.indexOf(startMarker);
-  const end = endMarker ? css.indexOf(endMarker, start) : css.length;
+function tokensInRule(selector: string) {
+  const start = css.indexOf(`${selector} {`);
+  const end = css.indexOf('}', start);
   const block = css.slice(start, end);
   const found: Record<string, string> = {};
   for (const match of block.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)) {
@@ -26,8 +26,29 @@ function tokensBetween(startMarker: string, endMarker?: string) {
   return found;
 }
 
-const light = tokensBetween(':root {', '.dark {');
-const dark = tokensBetween('.dark {');
+const light = tokensInRule(':root');
+const dark = tokensInRule('.dark');
+const seasonalPalette = (season: string, isDark: boolean) => {
+  const seasonTokens = tokensInRule(`${isDark ? '.dark' : ''}[data-palette='${season}']`);
+  return {
+    background: seasonTokens['season-background'],
+    foreground: seasonTokens['season-foreground'],
+    card: seasonTokens['season-card'],
+    'card-foreground': seasonTokens['season-foreground'],
+    secondary: seasonTokens['season-secondary'],
+    'secondary-foreground': seasonTokens['season-foreground'],
+    muted: seasonTokens['season-secondary'],
+    'muted-foreground': seasonTokens['season-muted-foreground'],
+    primary: seasonTokens['season-primary'],
+    'primary-foreground': seasonTokens['season-primary-foreground'],
+    accent: seasonTokens['season-accent'],
+    'accent-foreground': seasonTokens['season-accent-foreground'],
+    sidebar: seasonTokens['season-sidebar'],
+    'sidebar-foreground': seasonTokens['season-foreground'],
+    'sidebar-primary': seasonTokens['season-primary'],
+    'sidebar-primary-foreground': seasonTokens['season-primary-foreground'],
+  };
+};
 
 function toRgb(value: string): [number, number, number] {
   if (value.startsWith('#')) {
@@ -101,6 +122,31 @@ describe.each([
     expect(palette[fg], `missing --${fg}`).toBeDefined();
     const ratio = contrast(palette[bg], palette[fg]);
     // Reported in the failure message so a regression says how far off it is.
+    expect(ratio, `${bg} / ${fg} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe.each([
+  ...(['spring', 'summer', 'autumn', 'winter'] as const).flatMap(season => [
+    [`${season} light`, seasonalPalette(season, false)],
+    [`${season} dark`, seasonalPalette(season, true)],
+  ]),
+])('%s palette contrast', (_name, palette) => {
+  it.each([
+    ['background', 'foreground'],
+    ['card', 'card-foreground'],
+    ['secondary', 'secondary-foreground'],
+    ['muted', 'muted-foreground'],
+    ['background', 'muted-foreground'],
+    ['card', 'muted-foreground'],
+    ['primary', 'primary-foreground'],
+    ['accent', 'accent-foreground'],
+    ['sidebar', 'sidebar-foreground'],
+    ['sidebar-primary', 'sidebar-primary-foreground'],
+  ])('%s text on %s meets 4.5:1', (bg, fg) => {
+    expect(palette[bg], `missing --${bg}`).toBeDefined();
+    expect(palette[fg], `missing --${fg}`).toBeDefined();
+    const ratio = contrast(palette[bg], palette[fg]);
     expect(ratio, `${bg} / ${fg} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
   });
 });

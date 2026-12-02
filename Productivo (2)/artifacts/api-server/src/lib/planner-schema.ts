@@ -2,7 +2,6 @@
  * Validation and normalisation for the server-side planner document.
  *
  * The browser planner and the MCP tools share this shape, so any document
- * written by an assistant is validated with the same rules the app uses before
  * it is stored or handed back to a student.
  */
 

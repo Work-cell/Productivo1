@@ -6,9 +6,8 @@ import { useState } from 'react';
 import { ComputerPanel } from '../src/components/computer/ComputerPanel';
 import { applyProposal, undoOperation, type UndoRecord } from '../src/lib/computer/execution/executor';
 import type { PlannerSnapshot } from '../src/lib/computer/commands/find-time';
-import type { AddTaskInput } from '../src/lib/computer/commands/add-task';
 import type { CalendarEvent } from '../src/lib/planner-types';
-import type { ProposedSession, SchedulingEvent, SchedulingPreferences } from '../src/lib/computer/types';
+import type { SchedulingEvent, SchedulingPreferences } from '../src/lib/computer/types';
 import { resolvePreferences } from '../src/lib/computer/types';
 
 vi.mock('@clerk/react', () => ({
@@ -58,7 +57,7 @@ function Harness({
 
   const applyMoves = (moves: Array<{ eventId: string; to: { date: string; startMinutes: number; endMinutes: number } }>) => {
     const outcome = applyProposal({
-      proposal: { id: 'm1', operation: 'REORGANIZE_DAY', createdAt: 0, sessions: [], versions: {}, explanation: '' },
+      proposal: { id: 'm1', operation: 'RESOLVE_CONFLICTS', createdAt: 0, sessions: [], versions: {}, explanation: '' },
       events: events as SchedulingEvent[],
       writer: next => write(next as CalendarEvent[]),
       makeEventId: nextId,
@@ -71,30 +70,6 @@ function Harness({
       expected: outcome.movedTo,
     });
     return { ok: true as const, addedEventIds: [] };
-  };
-
-  const createTask = (draft: AddTaskInput, sessions: ProposedSession[]) => {
-    const taskId = 'created-task';
-    if (sessions.length) {
-      const outcome = applyProposal({
-        proposal: {
-          id: 'c1',
-          operation: 'ADD_TASK',
-          createdAt: 0,
-          taskId,
-          sessions: sessions.map(session => ({ ...session, taskId })),
-          versions: {},
-          explanation: '',
-        },
-        events: events as SchedulingEvent[],
-        writer: next => write(next as CalendarEvent[]),
-        makeEventId: nextId,
-        taskTitle: draft.title,
-      });
-      if (!outcome.ok) return { ok: false as const, error: outcome.error };
-      setLastChange({ record: { operationId: 'c1', addedEventIds: outcome.addedEventIds }, expected: outcome.addedEvents });
-    }
-    return { ok: true as const, taskId };
   };
 
   const savePreferences = (changes: Partial<SchedulingPreferences>) => {
@@ -132,7 +107,6 @@ function Harness({
         onClose={() => undefined}
         snapshot={{ ...snapshot, events: events as SchedulingEvent[], preferences }}
         onApplyMoves={applyMoves}
-        onCreateTask={createTask}
         onSavePreferences={savePreferences}
         onUndoLast={undo}
       />
@@ -143,6 +117,13 @@ function Harness({
 const calendar = () =>
   screen.getAllByTestId('calendar-event').map(node => node.textContent ?? '');
 
+const openConflictOperation = async () => {
+  fireEvent.click(screen.getByTestId('computer-operation-IMPROVE_SCHEDULE'));
+  await waitFor(() => expect(screen.getByTestId('button-schedule-fix-conflicts')).not.toBeNull());
+  fireEvent.click(screen.getByTestId('button-schedule-fix-conflicts'));
+  await waitFor(() => expect(screen.getByTestId('button-resolve-run')).not.toBeNull());
+};
+
 beforeEach(() => {
   window.localStorage.clear();
   window.innerWidth = 1440;
@@ -151,66 +132,6 @@ beforeEach(() => {
 });
 
 afterEach(() => cleanup());
-
-/* ------------------------------ reorganize day ----------------------------- */
-
-describe('Reorganize my day, end to end', () => {
-  it('opens from the ready menu entry', async () => {
-    render(<Harness />);
-    fireEvent.click(screen.getByTestId('computer-operation-REORGANIZE_DAY'));
-    await waitFor(() => expect(screen.getByTestId('reorganize-day-operation')).not.toBeNull());
-  });
-
-  it('finds the overlap and shows a move before writing anything', async () => {
-    render(<Harness />);
-    fireEvent.click(screen.getByTestId('computer-operation-REORGANIZE_DAY'));
-    await waitFor(() => expect(screen.getByTestId('button-reorganize-run')).not.toBeNull());
-    fireEvent.click(screen.getByTestId('button-reorganize-run'));
-
-    await waitFor(() => expect(screen.getByTestId('reorganize-result')).not.toBeNull());
-    expect(screen.getByTestId('reorganize-status').textContent).toContain('success');
-    expect(screen.getAllByTestId('reorganize-move')).toHaveLength(1);
-
-    // Nothing is written until the student agrees.
-    expect(calendar().find(line => line.startsWith('Biology revision'))).toContain('600|660');
-  });
-
-  it('moves the session and leaves the lecture exactly where it was', async () => {
-    render(<Harness />);
-    fireEvent.click(screen.getByTestId('computer-operation-REORGANIZE_DAY'));
-    await waitFor(() => expect(screen.getByTestId('button-reorganize-run')).not.toBeNull());
-    fireEvent.click(screen.getByTestId('button-reorganize-run'));
-    await waitFor(() => expect(screen.getByTestId('button-reorganize-apply')).not.toBeNull());
-    fireEvent.click(screen.getByTestId('button-reorganize-apply'));
-
-    await waitFor(() => expect(screen.getByTestId('reorganize-applied')).not.toBeNull());
-
-    const lecture = calendar().find(line => line.startsWith('Lecture'));
-    expect(lecture).toBe(`Lecture|${TODAY}|540|660|`);
-
-    const session = calendar().find(line => line.startsWith('Biology revision'));
-    expect(session).toBeDefined();
-    // Same length, no longer inside the lecture.
-    const [, , start, end] = (session as string).split('|');
-    expect(Number(end) - Number(start)).toBe(60);
-    expect(Number(start) >= 660 || Number(end) <= 540).toBe(true);
-  });
-
-  it('can undo the moves to restore the original times', async () => {
-    render(<Harness />);
-    fireEvent.click(screen.getByTestId('computer-operation-REORGANIZE_DAY'));
-    await waitFor(() => expect(screen.getByTestId('button-reorganize-run')).not.toBeNull());
-    fireEvent.click(screen.getByTestId('button-reorganize-run'));
-    await waitFor(() => expect(screen.getByTestId('button-reorganize-apply')).not.toBeNull());
-    fireEvent.click(screen.getByTestId('button-reorganize-apply'));
-    await waitFor(() => expect(screen.getByTestId('button-reorganize-undo')).not.toBeNull());
-    fireEvent.click(screen.getByTestId('button-reorganize-undo'));
-
-    await waitFor(() =>
-      expect(calendar().find(line => line.startsWith('Biology revision'))).toContain('600|660'),
-    );
-  });
-});
 
 /* ----------------------------- resolve conflicts --------------------------- */
 
@@ -221,8 +142,7 @@ describe('Resolve conflicts, end to end', () => {
       events: [{ id: 'lecture', title: 'Lecture', date: TODAY, startMinutes: 540, endMinutes: 660 }],
     };
     render(<Harness snapshot={clean} />);
-    fireEvent.click(screen.getByTestId('computer-operation-RESOLVE_CONFLICTS'));
-    await waitFor(() => expect(screen.getByTestId('button-resolve-run')).not.toBeNull());
+    await openConflictOperation();
     fireEvent.click(screen.getByTestId('button-resolve-run'));
 
     await waitFor(() => expect(screen.getByTestId('resolve-result')).not.toBeNull());
@@ -232,8 +152,7 @@ describe('Resolve conflicts, end to end', () => {
 
   it('proposes a fix for the overlapping session and applies it', async () => {
     render(<Harness />);
-    fireEvent.click(screen.getByTestId('computer-operation-RESOLVE_CONFLICTS'));
-    await waitFor(() => expect(screen.getByTestId('button-resolve-run')).not.toBeNull());
+    await openConflictOperation();
     fireEvent.click(screen.getByTestId('button-resolve-run'));
 
     await waitFor(() => expect(screen.getByTestId('resolve-result')).not.toBeNull());
@@ -254,76 +173,12 @@ describe('Resolve conflicts, end to end', () => {
       events: [{ id: 's9', title: 'Ghost', date: TODAY, startMinutes: 600, endMinutes: 660, sessionOf: 'gone' }],
     };
     render(<Harness snapshot={orphan} />);
-    fireEvent.click(screen.getByTestId('computer-operation-RESOLVE_CONFLICTS'));
-    await waitFor(() => expect(screen.getByTestId('button-resolve-run')).not.toBeNull());
+    await openConflictOperation();
     fireEvent.click(screen.getByTestId('button-resolve-run'));
 
     await waitFor(() => expect(screen.getByTestId('resolve-manual')).not.toBeNull());
     expect(screen.getByTestId('resolve-manual').textContent).toContain('no longer exists');
     expect(screen.queryByTestId('button-resolve-apply')).toBeNull();
-  });
-});
-
-/* --------------------------------- add task -------------------------------- */
-
-describe('Add a new task, end to end', () => {
-  it('asks for the duration instead of inventing one', async () => {
-    render(<Harness />);
-    fireEvent.click(screen.getByTestId('computer-operation-ADD_TASK'));
-    await waitFor(() => expect(screen.getByTestId('add-task-operation')).not.toBeNull());
-
-    fireEvent.change(screen.getByTestId('input-add-task-title'), { target: { value: 'History essay' } });
-    fireEvent.click(screen.getByTestId('button-add-task-check'));
-
-    await waitFor(() => expect(screen.getByTestId('add-task-result')).not.toBeNull());
-    expect(screen.getByTestId('add-task-status').textContent).toContain('needs input');
-    expect(screen.getByTestId('add-task-missing').textContent).toContain('How long it will take');
-    // A missing duration must not silently become a session.
-    expect(screen.queryByTestId('button-add-task-apply')).toBeNull();
-  });
-
-  it('rejects a deadline in the past with a clear reason', async () => {
-    render(<Harness />);
-    fireEvent.click(screen.getByTestId('computer-operation-ADD_TASK'));
-    await waitFor(() => expect(screen.getByTestId('add-task-operation')).not.toBeNull());
-
-    fireEvent.change(screen.getByTestId('input-add-task-title'), { target: { value: 'Late essay' } });
-    fireEvent.change(screen.getByTestId('input-add-task-due'), { target: { value: '2026-11-01' } });
-    fireEvent.change(screen.getByTestId('input-add-task-duration'), { target: { value: '60' } });
-    fireEvent.click(screen.getByTestId('button-add-task-check'));
-
-    await waitFor(() => expect(screen.getByTestId('add-task-result')).not.toBeNull());
-    expect(screen.getByTestId('add-task-explanation').textContent).toContain('past');
-    expect(screen.queryByTestId('button-add-task-apply')).toBeNull();
-  });
-
-  it('creates the task with a checked placement', async () => {
-    let written: CalendarEvent[] = [];
-    render(<Harness onEvents={events => { written = events; }} />);
-    fireEvent.click(screen.getByTestId('computer-operation-ADD_TASK'));
-    await waitFor(() => expect(screen.getByTestId('add-task-operation')).not.toBeNull());
-
-    fireEvent.change(screen.getByTestId('input-add-task-title'), { target: { value: 'History essay' } });
-    fireEvent.change(screen.getByTestId('input-add-task-due'), { target: { value: '2026-11-26' } });
-    fireEvent.change(screen.getByTestId('input-add-task-duration'), { target: { value: '90' } });
-    fireEvent.click(screen.getByTestId('button-add-task-check'));
-
-    await waitFor(() => expect(screen.getByTestId('add-task-placement')).not.toBeNull());
-    fireEvent.click(screen.getByTestId('button-add-task-apply'));
-    await waitFor(() => expect(screen.getByTestId('add-task-applied')).not.toBeNull());
-
-    const created = written.filter(event => event.title === 'History essay');
-    expect(created).toHaveLength(1);
-    expect(created[0].endMinutes - created[0].startMinutes).toBe(90);
-    // And it does not land on the lecture.
-    const clash = written.some(
-      event =>
-        event.title === 'History essay' &&
-        event.date === TODAY &&
-        event.startMinutes < 660 &&
-        event.endMinutes > 540,
-    );
-    expect(clash).toBe(false);
   });
 });
 

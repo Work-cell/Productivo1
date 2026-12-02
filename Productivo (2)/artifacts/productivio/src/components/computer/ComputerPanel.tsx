@@ -11,13 +11,9 @@ import {
 } from '@/lib/computer/panel-geometry';
 import { COMPUTER_OPERATIONS, type ComputerOperationId } from '@/lib/computer/operations';
 import { FindTimeOperation } from '@/components/computer/FindTimeOperation';
-import { OptimizeWeekOperation } from '@/components/computer/OptimizeWeekOperation';
-import { ReorganizeDayOperation } from '@/components/computer/ReorganizeDayOperation';
-import { ResolveConflictsOperation } from '@/components/computer/ResolveConflictsOperation';
-import { AddTaskOperation } from '@/components/computer/AddTaskOperation';
+import { ImproveScheduleOperation } from '@/components/computer/ImproveScheduleOperation';
 import { PreferencesOperation } from '@/components/computer/PreferencesOperation';
 import type { PlannerSnapshot } from '@/lib/computer/commands/find-time';
-import type { AddTaskInput } from '@/lib/computer/commands/add-task';
 import type { ProposedSession, SchedulingPreferences } from '@/lib/computer/types';
 
 /**
@@ -69,12 +65,10 @@ export type ComputerPanelProps = {
   ) => ApplyResult;
   /** Applies a whole week, where every session carries its own task title. */
   onApplyWeek?: (sessions: ProposedSession[], titles: Record<string, string>) => ApplyResult;
-  /** Relocates existing movable sessions, for reorganise and conflict fixes. */
+  /** Relocates existing movable sessions when fixing conflicts. */
   onApplyMoves?: (
     moves: Array<{ eventId: string; to: { date: string; startMinutes: number; endMinutes: number } }>,
   ) => ApplyResult;
-  /** Creates a task and, when agreed, its sessions in one write. */
-  onCreateTask?: (draft: AddTaskInput, sessions: ProposedSession[]) => CreateTaskResult;
   /** Saves validated scheduling preferences. */
   onSavePreferences?: (changes: Partial<SchedulingPreferences>) => SavePreferencesResult;
   /** Reverses the most recent Computer change, if it is still safe to do so. */
@@ -82,7 +76,6 @@ export type ComputerPanelProps = {
 };
 
 export type ApplyResult = { ok: true; addedEventIds: string[] } | { ok: false; error: string };
-export type CreateTaskResult = { ok: true; taskId: string } | { ok: false; error: string };
 export type SavePreferencesResult =
   | { ok: true; preferences: SchedulingPreferences }
   | { ok: false; error: string };
@@ -96,7 +89,6 @@ export function ComputerPanel({
   onApplySessions,
   onApplyWeek,
   onApplyMoves,
-  onCreateTask,
   onSavePreferences,
   onUndoLast,
 }: ComputerPanelProps) {
@@ -355,13 +347,11 @@ export function ComputerPanel({
                   }}
                   onUndo={onUndoLast}
                 />
-              ) : activeEntry.id === 'OPTIMIZE_WEEK' && snapshot ? (
-                <OptimizeWeekOperation
+              ) : activeEntry.id === 'IMPROVE_SCHEDULE' && snapshot ? (
+                <ImproveScheduleOperation
                   snapshot={snapshot}
                   onBack={() => setActiveOperation(null)}
-                  onApply={sessions => {
-                    const titles: Record<string, string> = {};
-                    for (const session of sessions) titles[session.taskId] = session.title;
+                  onApplyWeek={(sessions, titles) => {
                     const result = onApplyWeek?.(sessions, titles) ?? {
                       ok: false as const,
                       error: 'Saving is not connected right now, so nothing was added.',
@@ -373,12 +363,6 @@ export function ComputerPanel({
                     );
                     return result;
                   }}
-                  onUndo={onUndoLast}
-                />
-              ) : activeEntry.id === 'REORGANIZE_DAY' && snapshot ? (
-                <ReorganizeDayOperation
-                  snapshot={snapshot}
-                  onBack={() => setActiveOperation(null)}
                   onApplyMoves={moves => {
                     const result = onApplyMoves?.(moves) ?? {
                       ok: false as const,
@@ -390,35 +374,6 @@ export function ComputerPanel({
                     return result;
                   }}
                   onUndo={onUndoLast}
-                />
-              ) : activeEntry.id === 'RESOLVE_CONFLICTS' && snapshot ? (
-                <ResolveConflictsOperation
-                  snapshot={snapshot}
-                  onBack={() => setActiveOperation(null)}
-                  onApplyMoves={moves => {
-                    const result = onApplyMoves?.(moves) ?? {
-                      ok: false as const,
-                      error: 'Saving is not connected right now, so nothing was moved.',
-                    };
-                    setAnnouncement(
-                      result.ok ? `Moved ${moves.length} session${moves.length === 1 ? '' : 's'}.` : result.error,
-                    );
-                    return result;
-                  }}
-                  onUndo={onUndoLast}
-                />
-              ) : activeEntry.id === 'ADD_TASK' && snapshot ? (
-                <AddTaskOperation
-                  snapshot={snapshot}
-                  onBack={() => setActiveOperation(null)}
-                  onApply={(draft, sessions) => {
-                    const result = onCreateTask?.(draft, sessions) ?? {
-                      ok: false as const,
-                      error: 'Saving is not connected right now, so nothing was added.',
-                    };
-                    setAnnouncement(result.ok ? 'Task added.' : result.error);
-                    return result;
-                  }}
                 />
               ) : activeEntry.id === 'PREFERENCES' ? (
                 <PreferencesOperation

@@ -9,6 +9,7 @@
  */
 
 export type ThemeMode = 'light' | 'dark' | 'system';
+export type AppearanceStyle = 'solid' | 'glass';
 export type ResolvedTheme = 'light' | 'dark';
 
 /**
@@ -18,7 +19,7 @@ export type ResolvedTheme = 'light' | 'dark';
 export const ACCENTS = [
   { id: 'teal', label: 'Teal', swatch: '#287867' },
   { id: 'forest', label: 'Forest', swatch: '#2f7a4f' },
-  { id: 'ocean', label: 'Ocean', swatch: '#2b6c99' },
+  { id: 'ocean', label: 'Blue', swatch: '#1473e6' },
   { id: 'indigo', label: 'Indigo', swatch: '#4a4fa6' },
   { id: 'plum', label: 'Plum', swatch: '#8a4f9e' },
   { id: 'rose', label: 'Rose', swatch: '#b5486a' },
@@ -27,17 +28,35 @@ export const ACCENTS = [
 ] as const;
 
 export type AccentId = (typeof ACCENTS)[number]['id'];
+export const PALETTES = [
+  { id: 'classic', label: 'Classic', hint: 'Productivio blue', swatch: '#1473e6' },
+  { id: 'spring', label: 'Spring', hint: 'Fresh green', swatch: '#2e8b57' },
+  { id: 'summer', label: 'Summer', hint: 'Sunlit gold', swatch: '#a66a08' },
+  { id: 'autumn', label: 'Autumn', hint: 'Warm amber', swatch: '#b04e27' },
+  { id: 'winter', label: 'Winter', hint: 'Frosted blue', swatch: '#2563a8' },
+] as const;
+export type PaletteId = (typeof PALETTES)[number]['id'];
 
 export const THEME_STORAGE_KEY = 'productivio:student-theme';
 export const ACCENT_STORAGE_KEY = 'productivio:student-accent';
+export const APPEARANCE_STORAGE_KEY = 'productivio:student-appearance';
+export const PALETTE_STORAGE_KEY = 'productivio:student-palette';
 /** Mirrors the theme choice to <meta name="theme-color">. */
 export const THEME_COLOR: Record<ResolvedTheme, string> = {
-  light: '#faf7f0',
-  dark: '#161d2a',
+  light: '#f5f6f8',
+  dark: '#111318',
 };
 
 export function isAccentId(value: unknown): value is AccentId {
   return typeof value === 'string' && ACCENTS.some(accent => accent.id === value);
+}
+
+export function isPaletteId(value: unknown): value is PaletteId {
+  return typeof value === 'string' && PALETTES.some(palette => palette.id === value);
+}
+
+export function isAppearanceStyle(value: unknown): value is AppearanceStyle {
+  return value === 'solid' || value === 'glass';
 }
 
 export function isThemeMode(value: unknown): value is ThemeMode {
@@ -63,12 +82,24 @@ function write(key: string, value: string) {
 
 export function storedThemeMode(): ThemeMode {
   const value = read(THEME_STORAGE_KEY);
+  if (value === 'transparent') return 'system';
   return isThemeMode(value) ? value : 'system';
 }
 
 export function storedAccent(): AccentId {
   const value = read(ACCENT_STORAGE_KEY);
-  return isAccentId(value) ? value : 'teal';
+  return isAccentId(value) ? value : 'ocean';
+}
+
+export function storedPalette(): PaletteId {
+  const value = read(PALETTE_STORAGE_KEY);
+  return isPaletteId(value) ? value : 'classic';
+}
+
+export function storedAppearance(): AppearanceStyle {
+  const value = read(APPEARANCE_STORAGE_KEY);
+  if (isAppearanceStyle(value)) return value;
+  return read(THEME_STORAGE_KEY) === 'transparent' ? 'glass' : 'solid';
 }
 
 export function systemPrefersDark(): boolean {
@@ -87,10 +118,17 @@ export function resolveTheme(mode: ThemeMode, prefersDark = systemPrefersDark())
  * the browser to draw scrollbars, form controls, and the caret in the matching
  * shade, which no amount of CSS on our own elements can fix.
  */
-export function applyTheme(resolved: ResolvedTheme, accent: AccentId) {
+export function applyTheme(
+  resolved: ResolvedTheme,
+  accent: AccentId,
+  appearance: AppearanceStyle = 'solid',
+  palette: PaletteId = 'classic',
+) {
   const root = document.documentElement;
   root.classList.toggle('dark', resolved === 'dark');
   root.dataset.accent = accent;
+  root.dataset.appearance = appearance;
+  root.dataset.palette = palette;
   root.style.colorScheme = resolved;
 
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -103,4 +141,12 @@ export function saveThemeMode(mode: ThemeMode) {
 
 export function saveAccent(accent: AccentId) {
   write(ACCENT_STORAGE_KEY, accent);
+}
+
+export function saveAppearance(appearance: AppearanceStyle) {
+  write(APPEARANCE_STORAGE_KEY, appearance);
+}
+
+export function savePalette(palette: PaletteId) {
+  write(PALETTE_STORAGE_KEY, palette);
 }

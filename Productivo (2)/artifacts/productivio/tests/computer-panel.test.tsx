@@ -83,7 +83,7 @@ describe('Productivio Computer panel', () => {
 
     fireEvent.click(screen.getByTestId('button-computer-restore'));
     expect(screen.getByTestId('computer-panel').getAttribute('data-state')).toBe('open');
-    expect(screen.getByTestId('computer-operation-OPTIMIZE_WEEK')).not.toBeNull();
+    expect(screen.getByTestId('computer-operation-IMPROVE_SCHEDULE')).not.toBeNull();
   });
 
   it('closes from the header button', async () => {
@@ -101,7 +101,7 @@ describe('Productivio Computer panel', () => {
 
     // This harness supplies no snapshot, so the operation says it needs the
     // planner rather than pretending to run.
-    fireEvent.click(screen.getByTestId('computer-operation-ADD_TASK'));
+    fireEvent.click(screen.getByTestId('computer-operation-IMPROVE_SCHEDULE'));
 
     expect(screen.queryByTestId('computer-operation-placeholder')).toBeNull();
     expect(screen.getByTestId('computer-operation-unconnected')).not.toBeNull();

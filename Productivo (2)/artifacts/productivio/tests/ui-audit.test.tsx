@@ -250,23 +250,6 @@ describe('modals behave like dialogs', () => {
 /* ------------------------------ accessibility ------------------------------ */
 
 describe('controls have accessible names', () => {
-  it('uses theme-aware colors throughout the AI command panel', async () => {
-    save('events', []);
-    document.documentElement.classList.add('dark');
-    window.history.pushState({}, '', '/assistant');
-    render(<App />);
-
-    const panel = await screen.findByRole('region', { name: 'AI command panel' });
-    const classNames = [panel, ...Array.from(panel.querySelectorAll('[class]'))]
-      .map(element => element.getAttribute('class') ?? '')
-      .join(' ');
-
-    expect(panel.className).toContain('surface');
-    expect(screen.getByRole('complementary', { name: 'Command plan preview' }).className).toContain('bg-secondary/40');
-    expect((screen.getByLabelText('AI provider') as HTMLSelectElement).className).toContain('bg-background');
-    expect(classNames).not.toMatch(/#[0-9a-f]{3,8}/i);
-  });
-
   it('labels the workspace search field', async () => {
     save('events', []);
     window.history.pushState({}, '', '/tasks');

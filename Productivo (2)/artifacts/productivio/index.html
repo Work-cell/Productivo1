@@ -13,7 +13,7 @@
     <meta name="twitter:title" content="Productivio" />
     <meta name="twitter:description" content="Productivio — built on Replit. Update this description to reflect the app." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#faf7f0" />
+    <meta name="theme-color" content="#f5f6f8" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -28,18 +28,30 @@
         try {
           var root = document.documentElement;
           var mode = localStorage.getItem('productivio:student-theme') || 'system';
-          var accent = localStorage.getItem('productivio:student-accent') || 'teal';
+          var appearance = localStorage.getItem('productivio:student-appearance');
+          var accent = localStorage.getItem('productivio:student-accent') || 'ocean';
+          var palette = localStorage.getItem('productivio:student-palette') || 'classic';
           var known = ['teal', 'forest', 'ocean', 'indigo', 'plum', 'rose', 'amber', 'slate'];
-          if (known.indexOf(accent) === -1) accent = 'teal';
+          var knownPalettes = ['classic', 'spring', 'summer', 'autumn', 'winter'];
+          if (known.indexOf(accent) === -1) accent = 'ocean';
+          if (knownPalettes.indexOf(palette) === -1) palette = 'classic';
+          if (mode === 'transparent') {
+            if (appearance === null) appearance = 'glass';
+            mode = 'system';
+          }
+          if (appearance !== 'glass') appearance = 'solid';
           var prefersDark =
             typeof window.matchMedia === 'function' &&
             window.matchMedia('(prefers-color-scheme: dark)').matches;
           var resolved = mode === 'dark' || (mode === 'system' && prefersDark) ? 'dark' : 'light';
+          if (mode === 'transparent') resolved = prefersDark ? 'dark' : 'light';
           if (resolved === 'dark') root.classList.add('dark');
           root.dataset.accent = accent;
+          root.dataset.appearance = appearance;
+          root.dataset.palette = palette;
           root.style.colorScheme = resolved;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', resolved === 'dark' ? '#161d2a' : '#faf7f0');
+          if (meta) meta.setAttribute('content', resolved === 'dark' ? '#111318' : '#f5f6f8');
         } catch (error) {
           /* Storage blocked: fall through to the light default. */
         }

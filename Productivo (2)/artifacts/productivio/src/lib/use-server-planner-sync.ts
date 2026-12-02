@@ -5,11 +5,8 @@ import type { PlannerData } from '@/lib/planner-types';
 type ServerPlannerResponse = {
   exists: boolean;
   revision: number;
-  updatedBy?: 'app' | 'assistant';
   planner: PlannerData;
 };
-
-const POLL_INTERVAL_MS = 20_000;
 
 const isEmptyPlanner = (planner: PlannerData) =>
   planner.tasks.length === 0 && planner.events.length === 0 && planner.projects.length === 0;
@@ -20,8 +17,6 @@ const isEmptyPlanner = (planner: PlannerData) =>
  * Rules, in order:
  * - Nothing happens for guests: guest planners stay entirely in the browser.
  * - If the server has no planner yet, the browser planner is uploaded once.
- * - If the server copy was last changed by an assistant, it is adopted so the
- *   student sees the assistant's edits.
  * - If this browser has no planner yet (a new device), the server copy is
  *   adopted instead of overwriting it with an empty planner.
  * - Otherwise the browser remains the editing surface and pushes changes up.
@@ -71,7 +66,7 @@ export function useServerPlannerSync({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ planner: plannerRef.current }),
         });
-      } else if (body.updatedBy === 'assistant' || isEmptyPlanner(plannerRef.current)) {
+      } else if (isEmptyPlanner(plannerRef.current)) {
         applyServerCopy(body.planner);
       }
     } catch {
@@ -113,47 +108,4 @@ export function useServerPlannerSync({
     return () => window.clearTimeout(timer);
   }, [enabled, planner]);
 
-  // Pick up assistant edits made while this tab stays open.
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    const poll = async () => {
-      if (cancelled || !readyRef.current || document.visibilityState !== 'visible') return;
-      try {
-        const response = await fetch(`${BASE_URL}/api/planner`, { credentials: 'include' });
-        if (!response.ok) return;
-        const body = await response.json() as ServerPlannerResponse;
-        if (cancelled || body.revision <= revisionRef.current) return;
-        revisionRef.current = body.revision;
-        if (body.updatedBy === 'assistant') applyServerCopy(body.planner);
-      } catch {
-        // Ignore: the next poll or reload will sync again.
-      }
-    };
-    const timer = window.setInterval(() => void poll(), POLL_INTERVAL_MS);
-    const handleVisible = () => {
-      if (document.visibilityState === 'visible') void poll();
-    };
-    document.addEventListener('visibilitychange', handleVisible);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', handleVisible);
-    };
-  }, [enabled, applyServerCopy]);
-
-  /** Pull the assistant's newest edits, e.g. after approving a deletion. */
-  return useCallback(async () => {
-    if (!enabled) return;
-    try {
-      const response = await fetch(`${BASE_URL}/api/planner`, { credentials: 'include' });
-      if (!response.ok) return;
-      const body = await response.json() as ServerPlannerResponse;
-      if (!body.exists) return;
-      revisionRef.current = body.revision;
-      applyServerCopy(body.planner);
-    } catch {
-      // Ignore: a later change or reload will sync again.
-    }
-  }, [applyServerCopy, enabled]);
 }

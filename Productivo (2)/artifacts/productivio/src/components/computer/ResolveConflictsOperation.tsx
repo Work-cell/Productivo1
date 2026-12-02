@@ -13,11 +13,13 @@ import type { PlannerSnapshot } from '@/lib/computer/commands/find-time';
 export function ResolveConflictsOperation({
   snapshot,
   onBack,
+  backLabel = 'All operations',
   onApplyMoves,
   onUndo,
 }: {
   snapshot: PlannerSnapshot;
   onBack: () => void;
+  backLabel?: string;
   onApplyMoves: (
     moves: Array<{ eventId: string; to: { date: string; startMinutes: number; endMinutes: number } }>,
   ) => { ok: true; addedEventIds: string[] } | { ok: false; error: string };
@@ -43,7 +45,7 @@ export function ResolveConflictsOperation({
         className="mb-3 flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-bold text-muted-foreground hover:bg-secondary hover:text-foreground"
         data-testid="button-resolve-back"
       >
-        <ChevronLeft size={13} />All operations
+        <ChevronLeft size={13} />{backLabel}
       </button>
 
       <h3 className="font-display text-base font-bold tracking-[-.03em]">Resolve conflicts</h3>

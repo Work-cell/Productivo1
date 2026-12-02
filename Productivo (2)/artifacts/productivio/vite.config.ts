@@ -5,13 +5,7 @@ import { defineConfig } from 'vite';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 
-const rawPort = process.env.PORT;
-
-if (!rawPort) {
-  throw new Error(
-    'PORT environment variable is required but was not provided.',
-  );
-}
+const rawPort = process.env.PORT ?? '5173';
 
 const port = Number(rawPort);
 
@@ -19,13 +13,7 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-const basePath = process.env.BASE_PATH;
-
-if (!basePath) {
-  throw new Error(
-    'BASE_PATH environment variable is required but was not provided.',
-  );
-}
+const basePath = process.env.BASE_PATH ?? '/';
 
 // In development the API server runs separately (see replit.md), so the Vite
 // dev server forwards requests to it instead of bundling a proxy target.
@@ -88,13 +76,10 @@ export default defineConfig({
     fs: {
       strict: true,
     },
-    // The API server owns /api, the OAuth endpoints and the MCP endpoint.
-    // Forward them in development so the app can call them on the same origin.
+    // The API server owns /api.
+    // Forward it in development so the app can call it on the same origin.
     proxy: {
       '/api': { target: apiOrigin, changeOrigin: false },
-      '/oauth': { target: apiOrigin, changeOrigin: false },
-      '/mcp': { target: apiOrigin, changeOrigin: false },
-      '/.well-known': { target: apiOrigin, changeOrigin: false },
     },
   },
   preview: {

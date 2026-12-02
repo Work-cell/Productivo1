@@ -9,18 +9,29 @@ import {
 } from 'react';
 import {
   ACCENTS,
+  PALETTES,
   applyTheme,
+  isAppearanceStyle,
   isAccentId,
+  isPaletteId,
   isThemeMode,
   resolveTheme,
+  saveAppearance,
   saveAccent,
+  savePalette,
   saveThemeMode,
   storedAccent,
+  storedAppearance,
+  storedPalette,
   storedThemeMode,
   systemPrefersDark,
   THEME_STORAGE_KEY,
   ACCENT_STORAGE_KEY,
+  APPEARANCE_STORAGE_KEY,
+  PALETTE_STORAGE_KEY,
+  type AppearanceStyle,
   type AccentId,
+  type PaletteId,
   type ResolvedTheme,
   type ThemeMode,
 } from './theme';
@@ -29,8 +40,12 @@ type ThemeContextValue = {
   mode: ThemeMode;
   resolved: ResolvedTheme;
   accent: AccentId;
+  appearance: AppearanceStyle;
+  palette: PaletteId;
   setMode: (mode: ThemeMode) => void;
   setAccent: (accent: AccentId) => void;
+  setAppearance: (appearance: AppearanceStyle) => void;
+  setPalette: (palette: PaletteId) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -45,6 +60,8 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>(() => storedThemeMode());
   const [accent, setAccentState] = useState<AccentId>(() => storedAccent());
+  const [appearance, setAppearanceState] = useState<AppearanceStyle>(() => storedAppearance());
+  const [palette, setPaletteState] = useState<PaletteId>(() => storedPalette());
   const [prefersDark, setPrefersDark] = useState<boolean>(() => systemPrefersDark());
 
   // Follow the OS while in system mode, without a reload.
@@ -59,8 +76,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const resolved = resolveTheme(mode, prefersDark);
 
   useEffect(() => {
-    applyTheme(resolved, accent);
-  }, [resolved, accent]);
+    applyTheme(resolved, accent, appearance, palette);
+  }, [resolved, accent, appearance, palette]);
 
   // Another tab changing the theme should win here too.
   useEffect(() => {
@@ -68,9 +85,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       if (event.key === THEME_STORAGE_KEY) {
         const next = isThemeMode(event.newValue) ? event.newValue : 'system';
         setModeState(next);
+        if (event.newValue === 'transparent') setAppearanceState('glass');
       }
       if (event.key === ACCENT_STORAGE_KEY && isAccentId(event.newValue)) {
         setAccentState(event.newValue);
+      }
+      if (event.key === PALETTE_STORAGE_KEY) {
+        setPaletteState(isPaletteId(event.newValue) ? event.newValue : 'classic');
+      }
+      if (event.key === APPEARANCE_STORAGE_KEY) {
+        setAppearanceState(isAppearanceStyle(event.newValue) ? event.newValue : storedAppearance());
       }
     };
     window.addEventListener('storage', onStorage);
@@ -87,9 +111,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     saveAccent(next);
   }, []);
 
+  const setAppearance = useCallback((next: AppearanceStyle) => {
+    setAppearanceState(next);
+    saveAppearance(next);
+  }, []);
+
+  const setPalette = useCallback((next: PaletteId) => {
+    setPaletteState(next);
+    savePalette(next);
+  }, []);
+
   const value = useMemo<ThemeContextValue>(
-    () => ({ mode, resolved, accent, setMode, setAccent }),
-    [mode, resolved, accent, setMode, setAccent],
+    () => ({ mode, resolved, accent, appearance, palette, setMode, setAccent, setAppearance, setPalette }),
+    [mode, resolved, accent, appearance, palette, setMode, setAccent, setAppearance, setPalette],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
@@ -106,11 +140,15 @@ export function useTheme(): ThemeContextValue {
   return {
     mode: 'system',
     resolved: systemPrefersDark() ? 'dark' : 'light',
-    accent: 'teal',
+    accent: 'ocean',
+    appearance: 'solid',
+    palette: 'classic',
     setMode: () => {},
     setAccent: () => {},
+    setAppearance: () => {},
+    setPalette: () => {},
   };
 }
 
 /** Exported for the settings UI, so the list and the CSS cannot drift apart. */
-export { ACCENTS };
+export { ACCENTS, PALETTES };

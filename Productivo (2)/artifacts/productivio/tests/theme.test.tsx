@@ -7,12 +7,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../src/lib/theme-provider';
 import App from '../src/App';
 import {
+  APPEARANCE_STORAGE_KEY,
   ACCENT_STORAGE_KEY,
+  PALETTE_STORAGE_KEY,
   THEME_STORAGE_KEY,
   isAccentId,
+  isAppearanceStyle,
+  isPaletteId,
   isThemeMode,
   resolveTheme,
   storedAccent,
+  storedAppearance,
+  storedPalette,
   storedThemeMode,
 } from '../src/lib/theme';
 
@@ -51,6 +57,8 @@ beforeEach(() => {
   seedPlanner();
   document.documentElement.classList.remove('dark');
   delete document.documentElement.dataset.accent;
+  delete document.documentElement.dataset.palette;
+  delete document.documentElement.dataset.appearance;
   window.innerWidth = 1440;
   window.innerHeight = 900;
 });
@@ -85,25 +93,49 @@ describe('theme helpers', () => {
     expect(resolveTheme('dark', false)).toBe('dark');
   });
 
+  it('makes transparent mode follow the device for base contrast', () => {
+    expect(resolveTheme('system', true)).toBe('dark');
+    expect(resolveTheme('system', false)).toBe('light');
+  });
+
   it('only accepts known modes and accents', () => {
     expect(isThemeMode('dark')).toBe(true);
+    expect(isThemeMode('transparent')).toBe(false);
     expect(isThemeMode('dusk')).toBe(false);
     expect(isThemeMode(null)).toBe(false);
+    expect(isAppearanceStyle('glass')).toBe(true);
+    expect(isAppearanceStyle('transparent')).toBe(false);
+    expect(isPaletteId('winter')).toBe(true);
+    expect(isPaletteId('spring')).toBe(true);
+    expect(isPaletteId('summer')).toBe(true);
+    expect(isPaletteId('autumn')).toBe(true);
     expect(isAccentId('plum')).toBe(true);
     expect(isAccentId('neon')).toBe(false);
   });
 
-  it('defaults to system and teal when nothing is stored', () => {
+  it('defaults to system and blue when nothing is stored', () => {
     expect(storedThemeMode()).toBe('system');
-    expect(storedAccent()).toBe('teal');
+    expect(storedAccent()).toBe('ocean');
+    expect(storedPalette()).toBe('classic');
+    expect(storedAppearance()).toBe('solid');
   });
 
   /** A stale or hand-edited value must not leave the UI in a broken palette. */
   it('falls back when stored values are unrecognised', () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, 'midnight');
     window.localStorage.setItem(ACCENT_STORAGE_KEY, 'chartreuse');
+    window.localStorage.setItem(PALETTE_STORAGE_KEY, 'autumn');
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, 'blurred');
     expect(storedThemeMode()).toBe('system');
-    expect(storedAccent()).toBe('teal');
+    expect(storedAccent()).toBe('ocean');
+    expect(storedPalette()).toBe('classic');
+    expect(storedAppearance()).toBe('solid');
+  });
+
+  it('migrates the former transparent mode to system mode plus liquid glass', () => {
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'transparent');
+    expect(storedThemeMode()).toBe('system');
+    expect(storedAppearance()).toBe('glass');
   });
 });
 
@@ -123,6 +155,22 @@ describe('theme provider', () => {
     renderApp();
 
     await waitFor(() => expect(document.documentElement.dataset.accent).toBe('ocean'));
+  });
+
+  it('applies the stored winter palette', async () => {
+    window.localStorage.setItem(PALETTE_STORAGE_KEY, 'winter');
+    renderApp();
+
+    await waitFor(() => expect(document.documentElement.dataset.palette).toBe('winter'));
+  });
+
+  it('applies liquid glass independently of the light theme', async () => {
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, 'glass');
+    renderApp();
+
+    await waitFor(() => expect(document.documentElement.dataset.appearance).toBe('glass'));
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
   it('follows the device in system mode', async () => {
@@ -197,6 +245,19 @@ describe('appearance settings', () => {
     );
   });
 
+  it('choosing liquid glass keeps light mode enabled', async () => {
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    renderApp('/settings');
+
+    fireEvent.click(await screen.findByTestId('button-appearance-glass'));
+
+    await waitFor(() => expect(document.documentElement.dataset.appearance).toBe('glass'));
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
+    expect(window.localStorage.getItem(APPEARANCE_STORAGE_KEY)).toBe('glass');
+    expect(screen.getByTestId('button-appearance-glass').getAttribute('aria-checked')).toBe('true');
+  });
+
   it('choosing an accent updates the document and storage', async () => {
     renderApp('/settings');
 
@@ -207,6 +268,33 @@ describe('appearance settings', () => {
     await waitFor(() =>
       expect(screen.getByTestId('button-accent-plum').getAttribute('aria-checked')).toBe('true'),
     );
+  });
+
+  it('choosing Winter applies and remembers the complete palette', async () => {
+    renderApp('/settings');
+
+    fireEvent.click(await screen.findByTestId('button-palette-winter'));
+
+    await waitFor(() => expect(document.documentElement.dataset.palette).toBe('winter'));
+    expect(window.localStorage.getItem(PALETTE_STORAGE_KEY)).toBe('winter');
+    expect(screen.getByTestId('button-palette-winter').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('lists every seasonal palette with an accessible name', async () => {
+    renderApp('/settings');
+    await screen.findByTestId('section-appearance');
+
+    for (const id of ['classic', 'spring', 'summer', 'autumn', 'winter']) {
+      const button = screen.getByTestId(`button-palette-${id}`);
+      expect(button.getAttribute('aria-checked')).toBeTruthy();
+      expect(button.getAttribute('role')).toBe('radio');
+    }
+
+    for (const id of ['teal', 'forest', 'ocean', 'indigo', 'plum', 'rose', 'amber', 'slate']) {
+      const button = screen.getByTestId(`button-accent-${id}`);
+      expect(button.getAttribute('aria-label')).toBeTruthy();
+      expect(button.getAttribute('role')).toBe('radio');
+    }
   });
 
   it('lists every accent with an accessible name', async () => {

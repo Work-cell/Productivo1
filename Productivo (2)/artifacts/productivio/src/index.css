@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
 @layer theme, base, clerk, components, utilities;
 @import 'tailwindcss';
 @import '@clerk/themes/shadcn.css';
@@ -109,40 +108,40 @@
 }
 
 :root {
-  --background: 42 35% 96%;
-  --foreground: 220 25% 18%;
-  --border: 35 23% 87%;
-  --input: 35 23% 87%;
-  --ring: 172 45% 38%;
-  --card: 40 33% 99%;
-  --card-foreground: 220 25% 18%;
-  --card-border: 35 23% 89%;
-  --popover: 40 33% 99%;
-  --popover-foreground: 220 25% 18%;
-  --popover-border: 35 23% 87%;
-  --primary: 172 45% 35%;
-  --primary-foreground: 42 35% 97%;
-  --secondary: 39 34% 91%;
-  --secondary-foreground: 220 25% 18%;
-  --muted: 40 22% 92%;
+  --background: 220 14% 97%;
+  --foreground: 220 18% 12%;
+  --border: 220 10% 86%;
+  --input: 220 10% 86%;
+  --ring: 211 100% 50%;
+  --card: 0 0% 100%;
+  --card-foreground: 220 18% 12%;
+  --card-border: 220 10% 90%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 18% 12%;
+  --popover-border: 220 10% 88%;
+  --primary: 211 100% 50%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 14% 94%;
+  --secondary-foreground: 220 18% 12%;
+  --muted: 220 14% 95%;
   /* 46% keeps secondary text (shown on both the cream background and the
      slightly darker muted fill) at or above 4.5:1. */
-  --muted-foreground: 218 13% 41%;
-  --accent: 14 72% 65%;
-  --accent-foreground: 220 25% 18%;
+  --muted-foreground: 220 8% 42%;
+  --accent: 211 100% 50%;
+  --accent-foreground: 0 0% 100%;
   --destructive: 2 62% 52%;
   --destructive-foreground: 42 35% 97%;
-  --sidebar: 220 27% 16%;
-  --sidebar-foreground: 41 31% 91%;
-  --sidebar-border: 220 20% 25%;
-  --sidebar-primary: 169 46% 57%;
-  --sidebar-primary-foreground: 220 27% 16%;
-  --sidebar-accent: 220 24% 22%;
-  --sidebar-accent-foreground: 41 31% 96%;
-  --app-font-sans: 'Manrope', sans-serif;
-  --app-font-mono: 'DM Mono', monospace;
-  --radius: 0.85rem;
-  --shadow-soft: 0 12px 32px rgba(40, 45, 52, 0.07);
+  --sidebar: 220 16% 95%;
+  --sidebar-foreground: 220 18% 14%;
+  --sidebar-border: 220 10% 88%;
+  --sidebar-primary: 211 100% 50%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 220 14% 90%;
+  --sidebar-accent-foreground: 220 18% 12%;
+  --app-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  --app-font-mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, monospace;
+  --radius: 0.9rem;
+  --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.06);
 
   /*
    * Semantic tones.
@@ -205,8 +204,6 @@
   --event-lilac-text: #5d4c7e;
 
   /*
-   * The dark "AI console" panel is a deliberate fixed surface, not a themed
-   * one: it is a photograph-like block that looks the same in both modes.
    */
   --panel-ink: #202c3b;
   --panel-ink-deep: #17212f;
@@ -220,34 +217,34 @@
 }
 
 .dark {
-  --background: 220 27% 12%;
-  --foreground: 41 31% 91%;
-  --border: 220 20% 25%;
-  --input: 220 20% 25%;
-  --ring: 169 46% 57%;
-  --card: 220 25% 16%;
-  --card-foreground: 41 31% 91%;
-  --card-border: 220 20% 25%;
-  --popover: 220 25% 16%;
-  --popover-foreground: 41 31% 91%;
-  --popover-border: 220 20% 25%;
-  --primary: 169 46% 57%;
-  --primary-foreground: 220 27% 12%;
-  --secondary: 220 24% 22%;
-  --secondary-foreground: 41 31% 91%;
-  --muted: 220 24% 20%;
-  --muted-foreground: 218 12% 66%;
-  --accent: 14 72% 65%;
-  --accent-foreground: 220 27% 12%;
+  --background: 220 15% 10%;
+  --foreground: 220 12% 94%;
+  --border: 220 10% 22%;
+  --input: 220 10% 22%;
+  --ring: 211 100% 58%;
+  --card: 220 14% 13%;
+  --card-foreground: 220 12% 94%;
+  --card-border: 220 10% 20%;
+  --popover: 220 14% 13%;
+  --popover-foreground: 220 12% 94%;
+  --popover-border: 220 10% 22%;
+  --primary: 211 100% 58%;
+  --primary-foreground: 220 15% 10%;
+  --secondary: 220 12% 18%;
+  --secondary-foreground: 220 12% 94%;
+  --muted: 220 12% 16%;
+  --muted-foreground: 220 8% 68%;
+  --accent: 211 100% 58%;
+  --accent-foreground: 220 15% 10%;
   --destructive: 2 62% 58%;
-  --destructive-foreground: 41 31% 91%;
-  --sidebar: 220 27% 10%;
-  --sidebar-foreground: 41 31% 91%;
-  --sidebar-border: 220 20% 21%;
-  --sidebar-primary: 169 46% 57%;
-  --sidebar-primary-foreground: 220 27% 12%;
-  --sidebar-accent: 220 24% 18%;
-  --sidebar-accent-foreground: 41 31% 91%;
+  --destructive-foreground: 220 12% 94%;
+  --sidebar: 220 15% 8%;
+  --sidebar-foreground: 220 12% 92%;
+  --sidebar-border: 220 10% 17%;
+  --sidebar-primary: 211 100% 58%;
+  --sidebar-primary-foreground: 220 15% 10%;
+  --sidebar-accent: 220 12% 15%;
+  --sidebar-accent-foreground: 220 12% 94%;
 
   /*
    * Dark tones keep the hue of their light counterpart so a warning still reads
@@ -326,15 +323,15 @@
  * button text in both themes, and tests/theme-contrast.test.ts enforces it.
  */
 :root {
-  --accent-h: 172;
-  --accent-s: 45%;
-  --accent-l: 34%;
-  --accent-l-dark: 40%;
+  --accent-h: 211;
+  --accent-s: 100%;
+  --accent-l: 44%;
+  --accent-l-dark: 58%;
 }
 
 [data-accent='teal'] { --accent-h: 172; --accent-s: 45%; --accent-l: 34%; --accent-l-dark: 40%; }
 [data-accent='forest'] { --accent-h: 152; --accent-s: 42%; --accent-l: 35%; --accent-l-dark: 41%; }
-[data-accent='ocean'] { --accent-h: 205; --accent-s: 52%; --accent-l: 40%; --accent-l-dark: 50%; }
+[data-accent='ocean'] { --accent-h: 211; --accent-s: 100%; --accent-l: 44%; --accent-l-dark: 58%; }
 [data-accent='indigo'] { --accent-h: 236; --accent-s: 48%; --accent-l: 40%; --accent-l-dark: 64%; }
 [data-accent='plum'] { --accent-h: 288; --accent-s: 40%; --accent-l: 40%; --accent-l-dark: 58%; }
 [data-accent='rose'] { --accent-h: 348; --accent-s: 52%; --accent-l: 40%; --accent-l-dark: 60%; }
@@ -356,9 +353,742 @@
   --sidebar-primary-foreground: 220 27% 10%;
 }
 
+[data-palette='spring'] {
+  --season-background: 138 42% 97%;
+  --season-foreground: 150 25% 14%;
+  --season-border: 142 20% 85%;
+  --season-card: 135 45% 99%;
+  --season-primary: 145 54% 32%;
+  --season-primary-foreground: 0 0% 100%;
+  --season-secondary: 140 30% 91%;
+  --season-muted-foreground: 146 16% 38%;
+  --season-sidebar: 140 34% 93%;
+  --season-accent: 136 48% 35%;
+  --season-accent-foreground: 0 0% 100%;
+}
+[data-palette='summer'] {
+  --season-background: 45 52% 97%;
+  --season-foreground: 28 34% 14%;
+  --season-border: 42 26% 84%;
+  --season-card: 48 65% 99%;
+  --season-primary: 36 90% 34%;
+  --season-primary-foreground: 0 0% 100%;
+  --season-secondary: 44 38% 91%;
+  --season-muted-foreground: 30 18% 38%;
+  --season-sidebar: 44 40% 92%;
+  --season-accent: 23 84% 38%;
+  --season-accent-foreground: 0 0% 100%;
+}
+[data-palette='autumn'] {
+  --season-background: 28 42% 96%;
+  --season-foreground: 24 30% 14%;
+  --season-border: 28 22% 84%;
+  --season-card: 32 48% 99%;
+  --season-primary: 22 76% 37%;
+  --season-primary-foreground: 0 0% 100%;
+  --season-secondary: 29 32% 90%;
+  --season-muted-foreground: 25 17% 38%;
+  --season-sidebar: 29 38% 91%;
+  --season-accent: 8 68% 39%;
+  --season-accent-foreground: 0 0% 100%;
+}
+[data-palette='winter'] {
+  --season-background: 205 50% 97%;
+  --season-foreground: 215 35% 14%;
+  --season-border: 207 25% 85%;
+  --season-card: 205 65% 99%;
+  --season-primary: 207 88% 38%;
+  --season-primary-foreground: 0 0% 100%;
+  --season-secondary: 205 32% 91%;
+  --season-muted-foreground: 214 18% 38%;
+  --season-sidebar: 207 38% 93%;
+  --season-accent: 198 82% 36%;
+  --season-accent-foreground: 0 0% 100%;
+  --event-teal-bg: #dcedf3;
+  --event-teal-border: #6c9eb5;
+  --event-teal-text: #285d78;
+  --event-coral-bg: #e6e9f8;
+  --event-coral-border: #8c94c4;
+  --event-coral-text: #4a5489;
+  --event-gold-bg: #e8f0f3;
+  --event-gold-border: #829ead;
+  --event-gold-text: #405f70;
+  --event-lilac-bg: #e4e6f4;
+  --event-lilac-border: #8b91b7;
+  --event-lilac-text: #4e567f;
+}
+.dark[data-palette='spring'] {
+  --season-background: 150 28% 10%;
+  --season-foreground: 135 20% 94%;
+  --season-border: 145 20% 23%;
+  --season-card: 148 24% 14%;
+  --season-primary: 145 52% 66%;
+  --season-primary-foreground: 150 28% 10%;
+  --season-secondary: 146 22% 20%;
+  --season-muted-foreground: 140 14% 70%;
+  --season-sidebar: 150 30% 8%;
+  --season-accent: 136 50% 64%;
+  --season-accent-foreground: 150 28% 10%;
+}
+.dark[data-palette='summer'] {
+  --season-background: 30 30% 10%;
+  --season-foreground: 45 35% 94%;
+  --season-border: 34 22% 24%;
+  --season-card: 32 26% 14%;
+  --season-primary: 42 95% 68%;
+  --season-primary-foreground: 30 30% 10%;
+  --season-secondary: 34 24% 20%;
+  --season-muted-foreground: 40 17% 70%;
+  --season-sidebar: 30 32% 8%;
+  --season-accent: 22 88% 65%;
+  --season-accent-foreground: 30 30% 10%;
+}
+.dark[data-palette='autumn'] {
+  --season-background: 22 26% 10%;
+  --season-foreground: 30 28% 94%;
+  --season-border: 24 20% 24%;
+  --season-card: 24 24% 14%;
+  --season-primary: 28 86% 67%;
+  --season-primary-foreground: 22 26% 10%;
+  --season-secondary: 25 22% 20%;
+  --season-muted-foreground: 28 15% 70%;
+  --season-sidebar: 22 28% 8%;
+  --season-accent: 8 75% 65%;
+  --season-accent-foreground: 22 26% 10%;
+}
+.dark[data-palette='winter'] {
+  --season-background: 216 35% 10%;
+  --season-foreground: 210 30% 94%;
+  --season-border: 216 24% 24%;
+  --season-card: 216 30% 14%;
+  --season-primary: 202 90% 68%;
+  --season-primary-foreground: 216 35% 10%;
+  --season-secondary: 216 24% 20%;
+  --season-muted-foreground: 212 16% 70%;
+  --season-sidebar: 216 36% 8%;
+  --season-accent: 195 82% 64%;
+  --season-accent-foreground: 216 35% 10%;
+  --event-teal-bg: #203d4b;
+  --event-teal-border: #5d94ac;
+  --event-teal-text: #b7e0ef;
+  --event-coral-bg: #30354f;
+  --event-coral-border: #858dbd;
+  --event-coral-text: #d2d7ff;
+  --event-gold-bg: #2a3c48;
+  --event-gold-border: #7596a8;
+  --event-gold-text: #c3dce8;
+  --event-lilac-bg: #30354b;
+  --event-lilac-border: #838db5;
+  --event-lilac-text: #d1d8f6;
+}
+[data-palette='spring'],
+[data-palette='summer'],
+[data-palette='autumn'],
+[data-palette='winter'] {
+  --background: var(--season-background);
+  --foreground: var(--season-foreground);
+  --border: var(--season-border);
+  --input: var(--season-border);
+  --ring: var(--season-primary);
+  --card: var(--season-card);
+  --card-foreground: var(--season-foreground);
+  --card-border: var(--season-border);
+  --popover: var(--season-card);
+  --popover-foreground: var(--season-foreground);
+  --popover-border: var(--season-border);
+  --primary: var(--season-primary);
+  --primary-foreground: var(--season-primary-foreground);
+  --secondary: var(--season-secondary);
+  --secondary-foreground: var(--season-foreground);
+  --muted: var(--season-secondary);
+  --muted-foreground: var(--season-muted-foreground);
+  --accent: var(--season-accent);
+  --accent-foreground: var(--season-accent-foreground);
+  --sidebar: var(--season-sidebar);
+  --sidebar-foreground: var(--season-foreground);
+  --sidebar-border: var(--season-border);
+  --sidebar-primary: var(--season-primary);
+  --sidebar-primary-foreground: var(--season-primary-foreground);
+  --sidebar-accent: var(--season-secondary);
+  --sidebar-accent-foreground: var(--season-foreground);
+  --shadow-soft: 0 1px 3px rgba(31, 76, 110, 0.05), 0 10px 28px rgba(31, 76, 110, 0.08);
+}
+.dark[data-palette='spring'],
+.dark[data-palette='summer'],
+.dark[data-palette='autumn'],
+.dark[data-palette='winter'] {
+  --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.16), 0 12px 32px rgba(0, 0, 0, 0.20);
+}
+
 * { scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; }
 body { min-width: 320px; }
-.font-display { font-family: 'Space Grotesk', sans-serif; }
+
+.spring-world-backdrop {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 0;
+  width: 100vw;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .24;
+}
+.winter-world-backdrop {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 0;
+  width: 100vw;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .24;
+}
+.winter-world-backdrop .winter-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.winter-world-frame {
+  border-color: #b6d2df;
+  padding: clamp(5px, 1vw, 10px);
+  background-color: #e7f1f3;
+  background-image:
+    radial-gradient(ellipse at 18% 0%, rgba(255,255,255,.82), transparent 44%),
+    repeating-linear-gradient(2deg, rgba(102,143,163,.035) 0 1px, transparent 1px 7px);
+}
+.winter-scene {
+  display: block;
+  width: 100%;
+  height: clamp(240px, 38vh, 380px);
+  overflow: hidden;
+  touch-action: none;
+}
+.winter-scene > * { pointer-events: none; }
+.winter-scene [role='button'],
+.winter-scene [role='button'] * { pointer-events: all; cursor: pointer; }
+.winter-scene [role='button']:focus-visible {
+  filter: drop-shadow(0 0 5px rgba(45, 99, 123, .86));
+}
+.winter-scene .winter-pine { transform-box: fill-box; transform-origin: 50% 100%; animation: winter-pine-sway 9s ease-in-out infinite alternate; }
+.winter-pine:nth-of-type(even) { animation-delay: -3s; }
+.winter-snowflake-motion { animation: winter-snowfall-drift 8s ease-in-out infinite alternate; }
+.winter-falling-snowflake:nth-of-type(2) .winter-snowflake-motion { animation-delay: -3s; }
+.winter-falling-snowflake:nth-of-type(3) .winter-snowflake-motion { animation-delay: -5s; }
+.winter-snowflake-motion > g { transform-box: fill-box; transform-origin: center; animation: winter-flake-turn 14s linear infinite; }
+.winter-cabin { animation: winter-cabin-cozy 5s ease-in-out infinite alternate; }
+.winter-snowman--selected { filter: drop-shadow(0 0 7px rgba(94, 172, 202, .75)); }
+.winter-snowball-source { cursor: grab; }
+.winter-snowball-source:active { cursor: grabbing; }
+.winter-fort-block { transform-box: fill-box; transform-origin: center bottom; animation: winter-fort-build 260ms cubic-bezier(.2,.8,.25,1.15) both; }
+.winter-snow-trail { animation: winter-trail-shimmer 5s ease-in-out infinite alternate; }
+.winter-fox--found { animation: winter-fox-scurry 900ms ease-in-out both; }
+.winter-world-workbench { display: grid; gap: 7px; }
+.winter-world-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.winter-accessories { display: flex; flex-wrap: wrap; gap: 4px; }
+.winter-accessories button { min-height: 34px; padding: 6px 9px; font-size: 11px; }
+.winter-accessories button:disabled { opacity: .48; }
+.winter-world-dialog .winter-world-frame .winter-scene { max-height: min(38vh, 380px); }
+.spring-world-dialog .button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid hsl(var(--border) / .86);
+  border-radius: 11px;
+  padding: 7px 11px;
+  color: hsl(var(--foreground));
+  background: hsl(var(--card) / .72);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+.spring-world-dialog .button:hover:not(:disabled) {
+  border-color: hsl(var(--primary) / .38);
+  background: hsl(var(--secondary));
+}
+.spring-world-dialog .button:active:not(:disabled) { transform: translateY(1px); }
+.spring-world-dialog .button:focus-visible {
+  outline: 3px solid hsl(var(--primary) / .45);
+  outline-offset: 2px;
+}
+.spring-world-dialog .button:disabled { cursor: not-allowed; opacity: .48; }
+.spring-world-dialog .button-ghost {
+  border-color: transparent;
+  color: hsl(var(--muted-foreground));
+  background: transparent;
+}
+@keyframes winter-pine-sway {
+  from { rotate: -.6deg; }
+  to { rotate: .6deg; }
+}
+@keyframes winter-flake-turn {
+  from { rotate: 0deg; opacity: .78; }
+  to { rotate: 60deg; opacity: 1; }
+}
+@keyframes winter-snowfall-drift {
+  from { translate: -4px -5px; }
+  to { translate: 5px 8px; }
+}
+.winter-drag-snowball { pointer-events: none; }
+@keyframes winter-cabin-cozy {
+  from { filter: brightness(.98); }
+  to { filter: brightness(1.05); }
+}
+@keyframes winter-fort-build {
+  from { scale: .8; opacity: .55; }
+  to { scale: 1; opacity: 1; }
+}
+@keyframes winter-trail-shimmer {
+  from { stroke-dashoffset: 0; opacity: .55; }
+  to { stroke-dashoffset: -40; opacity: .88; }
+}
+@keyframes winter-fox-scurry {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 22px 4px; }
+}
+
+.spring-world-backdrop .spring-crayon-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.summer-world-backdrop {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 0;
+  width: 100vw;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .24;
+}
+.summer-world-backdrop .summer-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.autumn-world-backdrop {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 0;
+  width: 100vw;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .23;
+}
+.autumn-world-backdrop .autumn-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.spring-crayon-scene {
+  display: block;
+  width: 100%;
+  height: clamp(300px, 49vh, 500px);
+  overflow: hidden;
+  touch-action: none;
+}
+.spring-crayon-scene [data-grass],
+.spring-crayon-scene [role='button'] {
+  pointer-events: all;
+  cursor: pointer;
+}
+.spring-crayon-scene > * { pointer-events: none; }
+.spring-crayon-scene [data-grass],
+.spring-crayon-scene [role='button'],
+.spring-crayon-scene [role='button'] * { pointer-events: all; }
+.spring-crayon-scene [role='button']:focus-visible {
+  filter: drop-shadow(0 0 5px #254a2b);
+}
+.spring-cloud--one { animation: spring-cloud-drift 12s ease-in-out infinite alternate; }
+.spring-cloud--two { animation: spring-cloud-drift 15s ease-in-out infinite alternate-reverse; }
+.spring-tree { transform-box: fill-box; transform-origin: 50% 100%; animation: spring-tree-sway 7s ease-in-out infinite alternate; }
+.spring-tree--right { animation-delay: -3s; }
+.spring-petals { transform-box: fill-box; transform-origin: center; animation: spring-bloom 500ms cubic-bezier(.2,.8,.2,1) both; }
+.spring-butterfly path:first-child,
+.spring-butterfly path:nth-child(2) { transform-box: fill-box; transform-origin: center; animation: spring-wing-flutter 450ms ease-in-out infinite alternate; }
+.spring-butterfly path:nth-child(2) { animation-delay: -200ms; }
+.spring-child--playful { transform-box: fill-box; transform-origin: center bottom; animation: spring-child-hop 850ms cubic-bezier(.25,.8,.3,1) both; }
+.spring-child--playful .spring-child-arm { transform-box: fill-box; transform-origin: left center; animation: spring-child-wave 850ms ease-in-out; }
+.spring-water-splash { animation: spring-water-pop 650ms ease-out both; transform-box: fill-box; transform-origin: center; }
+.spring-seed-preview { opacity: .85; }
+
+.spring-world-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: hsl(var(--foreground) / 0.32);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: spring-overlay-in 180ms ease-out both;
+}
+.spring-world-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  z-index: 91;
+  display: flex;
+  width: min(1120px, calc(100vw - 28px));
+  max-height: min(92dvh, 900px);
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+  border: 1px solid hsl(var(--foreground) / 0.10);
+  border-radius: 24px;
+  padding: clamp(16px, 2.4vw, 28px);
+  color: hsl(var(--foreground));
+  background: hsl(var(--card) / 0.91);
+  box-shadow: 0 26px 90px rgba(15, 23, 42, .24), inset 0 1px hsl(0 0% 100% / .28);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  outline: none;
+  animation: spring-dialog-in 220ms cubic-bezier(.2,.8,.2,1) both;
+}
+.spring-world-dialog__heading,
+.spring-world-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.spring-world-dialog__title {
+  font-family: var(--font-display, inherit);
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: 750;
+  letter-spacing: -.045em;
+}
+.spring-world-dialog__description {
+  margin-top: 5px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  line-height: 1.5;
+}
+.spring-world-close {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid hsl(var(--foreground) / .11);
+  border-radius: 13px;
+  color: hsl(var(--foreground));
+  background: hsl(var(--card) / .76);
+}
+.spring-world-close:hover { background: hsl(var(--secondary)); }
+.spring-world-close:focus-visible,
+.spring-world-tools button:focus-visible {
+  outline: 3px solid hsl(var(--primary) / .55);
+  outline-offset: 2px;
+}
+.spring-world-paper {
+  overflow: hidden;
+  border: 1px solid #d5c9a7;
+  border-radius: 19px;
+  padding: clamp(7px, 1.4vw, 14px);
+  color: #493c2c;
+  background-color: #f9f1d8;
+  background-image:
+    repeating-linear-gradient(3deg, rgba(106, 79, 45, .035) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(93deg, rgba(255, 255, 255, .30) 0 1px, transparent 1px 8px);
+  box-shadow: inset 0 1px 4px rgba(94, 70, 38, .08), 0 5px 16px rgba(77, 61, 38, .08);
+}
+.spring-world-paper .spring-crayon-scene {
+  max-height: min(49vh, 500px);
+  margin: 0 auto;
+}
+.spring-world-paper__caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 4px 1px;
+  color: #625338;
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: center;
+}
+.spring-world-tools { flex-wrap: wrap; }
+.spring-world-tools__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.spring-world-tools__count { padding: 0 4px; color: hsl(var(--muted-foreground)); font-size: 11px; }
+.spring-world-status {
+  min-height: 1.25rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+  line-height: 1.4;
+}
+.summer-world-scene-frame {
+  border-color: #b6dce5;
+  padding: clamp(5px, 1vw, 10px);
+  background-color: #d7f0f3;
+  background-image: linear-gradient(180deg, #d7f0f3, #fff1d2);
+}
+.summer-scene {
+  display: block;
+  width: 100%;
+  height: clamp(300px, 49vh, 500px);
+  overflow: hidden;
+  touch-action: none;
+}
+.summer-scene > * { pointer-events: none; }
+.summer-scene [role='button'],
+.summer-scene [role='button'] * { pointer-events: all; cursor: pointer; }
+.summer-scene [role='button']:focus-visible {
+  filter: drop-shadow(0 0 5px rgba(38, 91, 107, .8));
+}
+.summer-sun { transform-box: fill-box; transform-origin: center; animation: summer-sun-glow 5s ease-in-out infinite alternate; }
+.summer-cloud { cursor: grab; }
+.summer-cloud:active { cursor: grabbing; }
+.summer-sandcastle { transform-box: fill-box; transform-origin: center bottom; animation: summer-castle-build 300ms cubic-bezier(.2,.8,.25,1.15) both; }
+.summer-flower-head { transform-box: fill-box; transform-origin: center; animation: summer-flower-grow 380ms cubic-bezier(.2,.8,.25,1.2) both; }
+.summer-bubble { animation: summer-bubble-float 4s ease-in-out infinite alternate; }
+.summer-bubble:nth-of-type(even) { animation-delay: -1.7s; }
+.summer-bubble--pop { animation: summer-bubble-pop 360ms ease-out both; }
+.summer-butterfly { transition: transform 700ms cubic-bezier(.2,.8,.2,1); }
+.summer-butterfly path:first-child,
+.summer-butterfly path:nth-child(2) { animation: summer-wing-shimmer 500ms ease-in-out infinite alternate; }
+.summer-butterfly path:nth-child(2) { animation-delay: -250ms; }
+.summer-crab--scuttle { animation: summer-crab-scuttle 1200ms ease-in-out both; }
+.summer-crab-surprise { animation: summer-shell-reveal 500ms cubic-bezier(.2,.8,.25,1.2) both; }
+.summer-world-dialog .summer-world-scene-frame { margin: 0; }
+.summer-world-dialog .summer-world-scene-frame .summer-scene { max-height: min(49vh, 500px); }
+.autumn-world-frame {
+  border-color: #dfc09a;
+  padding: clamp(5px, 1vw, 10px);
+  background-color: #f4e3c2;
+  background-image:
+    radial-gradient(ellipse at 20% 12%, rgba(255, 246, 220, .72), transparent 40%),
+    repeating-linear-gradient(5deg, rgba(106, 74, 46, .035) 0 1px, transparent 1px 6px);
+}
+.autumn-scene {
+  display: block;
+  width: 100%;
+  height: clamp(300px, 49vh, 500px);
+  overflow: hidden;
+  touch-action: none;
+}
+.autumn-scene > * { pointer-events: none; }
+.autumn-scene [role='button'],
+.autumn-scene [role='button'] * { pointer-events: all; cursor: pointer; }
+.autumn-scene [role='button']:focus-visible {
+  filter: drop-shadow(0 0 5px rgba(107, 59, 39, .85));
+}
+.autumn-world-dialog .autumn-world-frame .autumn-scene { max-height: min(49vh, 500px); }
+.autumn-tree--ambient { transform-box: fill-box; transform-origin: 50% 100%; animation: autumn-tree-breeze 8s ease-in-out infinite alternate; }
+.autumn-tree--ambient:nth-of-type(odd) { animation-delay: -3s; }
+.autumn-falling-leaf__motion { animation: autumn-leaf-fall 7s ease-in-out infinite alternate; }
+.autumn-falling-leaf--2 { animation-delay: -2s; }
+.autumn-falling-leaf--3 { animation-delay: -4s; }
+.autumn-falling-leaf--4 { animation-delay: -1s; }
+.autumn-leaf-pile { transform-box: fill-box; transform-origin: center bottom; animation: autumn-pile-form 420ms cubic-bezier(.2,.8,.25,1.15) both; }
+.autumn-squirrel--found { animation: autumn-squirrel-hop 900ms ease-in-out; }
+.autumn-mushroom-sparkle,
+.autumn-acorn-surprise { animation: autumn-discovery-pop 480ms cubic-bezier(.2,.8,.25,1.2) both; }
+.autumn-rake { cursor: grab; }
+.autumn-rake:active { cursor: grabbing; }
+@keyframes spring-cloud-drift {
+  from { translate: -5px 0; }
+  to { translate: 8px -4px; }
+}
+@keyframes spring-tree-sway {
+  from { rotate: -1deg; }
+  to { rotate: 1deg; }
+}
+@keyframes spring-bloom {
+  from { scale: .72; opacity: .5; }
+  to { scale: 1; opacity: 1; }
+}
+@keyframes spring-wing-flutter {
+  from { scale: 1 .8; }
+  to { scale: .72 1.12; }
+}
+@keyframes spring-child-hop {
+  0%, 100% { translate: 0 0; rotate: 0; }
+  42% { translate: 0 -19px; rotate: -3deg; }
+  70% { translate: 0 -8px; rotate: 2deg; }
+}
+@keyframes spring-child-wave {
+  0%, 100% { rotate: 0; }
+  35%, 70% { rotate: -22deg; }
+  52% { rotate: 14deg; }
+}
+@keyframes spring-water-pop {
+  from { scale: .5; opacity: .2; }
+  45% { scale: 1.1; opacity: 1; }
+  to { scale: .9; opacity: 0; }
+}
+@keyframes spring-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes spring-dialog-in {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes summer-sun-glow {
+  from { transform: scale(.98); filter: brightness(1); }
+  to { transform: scale(1.025); filter: brightness(1.08); }
+}
+@keyframes summer-castle-build {
+  from { transform: scale(.72); opacity: .5; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes summer-flower-grow {
+  from { transform: scale(.4); opacity: .35; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes summer-bubble-float {
+  from { opacity: .78; filter: drop-shadow(0 0 1px rgba(255,255,255,.25)); }
+  to { opacity: 1; filter: drop-shadow(0 0 3px rgba(255,255,255,.72)); }
+}
+@keyframes summer-bubble-pop {
+  0% { transform: scale(1); opacity: 1; }
+  45% { transform: scale(1.35); opacity: .8; }
+  100% { transform: scale(.2); opacity: 0; }
+}
+@keyframes summer-wing-shimmer {
+  from { opacity: .84; }
+  to { opacity: 1; }
+}
+@keyframes summer-crab-scuttle {
+  0%, 100% { translate: 0 0; }
+  40% { translate: -38px -3px; }
+  72% { translate: -53px 0; }
+}
+@keyframes summer-shell-reveal {
+  from { transform: scale(.3); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes autumn-tree-breeze {
+  from { rotate: -1deg; }
+  to { rotate: 1deg; }
+}
+@keyframes autumn-leaf-fall {
+  from { translate: 0 -7px; rotate: -6deg; }
+  to { translate: 11px 20px; rotate: 8deg; }
+}
+@keyframes autumn-pile-form {
+  from { scale: .8; opacity: .55; }
+  to { scale: 1; opacity: 1; }
+}
+@keyframes autumn-squirrel-hop {
+  0%, 100% { translate: 0 0; }
+  40% { translate: -5px -12px; }
+  72% { translate: 4px -4px; }
+}
+@keyframes autumn-discovery-pop {
+  from { scale: .35; opacity: 0; }
+  to { scale: 1; opacity: 1; }
+}
+
+/*
+ * Liquid Glass keeps the surfaces genuinely translucent. The colour wash
+ * behind the workspace gives the blur something visible to refract; hairline
+ * highlights and soft shadows define each panel without heavy outlines.
+ */
+[data-appearance='glass'] body {
+  background:
+    radial-gradient(ellipse at 12% 18%, hsl(var(--primary) / 0.22), transparent 32rem),
+    radial-gradient(ellipse at 82% 14%, hsl(var(--accent) / 0.17), transparent 30rem),
+    radial-gradient(ellipse at 50% 88%, hsl(var(--secondary-foreground) / 0.08), transparent 34rem),
+    hsl(var(--background));
+  background-attachment: fixed;
+}
+[data-appearance='glass'] #root > [data-workspace-root] {
+  background-color: transparent;
+}
+[data-appearance='glass'] .surface {
+  background-color: hsl(var(--card) / 0.16);
+  background-image: linear-gradient(145deg, hsl(0 0% 100% / 0.27), hsl(0 0% 100% / 0.04) 42%, transparent 72%);
+  border-color: hsl(var(--foreground) / 0.075);
+  backdrop-filter: blur(30px) saturate(185%);
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.38),
+    inset 0 -1px 0 hsl(0 0% 100% / 0.08),
+    0 14px 42px rgba(22, 38, 58, 0.10);
+}
+[data-appearance='glass'] [data-testid='sidebar'] {
+  background: hsl(var(--sidebar) / 0.56);
+  border-color: hsl(var(--foreground) / 0.07);
+  backdrop-filter: blur(34px) saturate(190%);
+  -webkit-backdrop-filter: blur(34px) saturate(190%);
+  box-shadow: 8px 0 36px rgba(20, 35, 55, 0.08), inset -1px 0 hsl(0 0% 100% / 0.24);
+}
+[data-appearance='glass'] [data-testid='top-header'] {
+  background: hsl(var(--background) / 0.42);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+}
+[data-appearance='glass'] [role='dialog'] {
+  background: hsl(var(--card) / 0.62);
+  border-color: hsl(var(--foreground) / 0.08);
+  backdrop-filter: blur(36px) saturate(190%);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.36),
+    0 24px 80px rgba(15, 23, 42, 0.20);
+}
+.dark[data-appearance='glass'] .surface {
+  background-color: hsl(var(--card) / 0.22);
+  background-image: linear-gradient(145deg, hsl(0 0% 100% / 0.10), hsl(0 0% 100% / 0.015) 46%, transparent 74%);
+  border-color: hsl(var(--foreground) / 0.085);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.14),
+    inset 0 -1px 0 hsl(0 0% 100% / 0.035),
+    0 16px 48px rgba(0, 0, 0, 0.25);
+}
+.dark[data-appearance='glass'] [data-testid='sidebar'] {
+  background: hsl(var(--sidebar) / 0.68);
+  box-shadow: 8px 0 40px rgba(0, 0, 0, 0.20), inset -1px 0 hsl(0 0% 100% / 0.08);
+}
+.dark[data-appearance='glass'] [data-testid='top-header'] {
+  background: hsl(var(--background) / 0.52);
+}
+.dark[data-appearance='glass'] [role='dialog'] {
+  background: hsl(var(--card) / 0.76);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.12), 0 24px 80px rgba(0, 0, 0, 0.38);
+}
+[data-appearance='glass'] [data-testid='calendar-surface'] {
+  background-color: hsl(var(--card) / 0.10);
+}
+[data-appearance='glass'] [data-testid='calendar-surface'] [data-testid^='button-calendar-event-'] {
+  background-color: color-mix(in srgb, currentColor 13%, hsl(var(--card) / 0.22));
+  border-top-color: hsl(var(--foreground) / 0.06);
+  border-right-color: hsl(var(--foreground) / 0.055);
+  border-bottom-color: hsl(var(--foreground) / 0.075);
+  backdrop-filter: blur(20px) saturate(195%);
+  -webkit-backdrop-filter: blur(20px) saturate(195%);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.34), 0 5px 16px rgba(16, 32, 52, 0.14);
+}
+[data-appearance='glass'] [data-testid='calendar-surface'] [data-testid^='button-calendar-event-']:hover {
+  background-color: color-mix(in srgb, currentColor 17%, hsl(var(--card) / 0.28));
+}
+[data-appearance='glass'] [data-testid^='button-calendar-slot-'] {
+  background-color: hsl(var(--card) / 0.025);
+}
+[data-appearance='glass'] [data-testid^='button-calendar-slot-']:hover {
+  background-color: hsl(var(--primary) / 0.11);
+}
+[data-appearance='glass'] [data-testid='calendar-week-switcher'] {
+  border-color: hsl(var(--foreground) / 0.075);
+  background-color: hsl(var(--card) / 0.18);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.30), 0 6px 20px rgba(16, 32, 52, 0.08);
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+}
+[data-appearance='glass'] [data-testid='calendar-week-switcher'] [data-testid^='button-calendar-'] {
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+}
+[data-appearance='glass'] [data-testid='calendar-surface'] [data-testid^='button-remove-calendar-event-'] {
+  border: 1px solid hsl(var(--foreground) / 0.08);
+  background-color: hsl(var(--card) / 0.38);
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  [data-appearance='glass'] .surface,
+  [data-appearance='glass'] [role='dialog'] {
+    background-color: hsl(var(--card) / 0.82);
+  }
+}
+.font-display { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif; }
 .font-mono-custom { font-family: var(--app-font-mono); }
 .surface { background: hsl(var(--card)); border: 1px solid hsl(var(--card-border)); box-shadow: var(--shadow-soft); }
 .dot-grid { background-image: radial-gradient(hsl(var(--border)) 0.8px, transparent 0.8px); background-size: 14px 14px; }
@@ -372,4 +1102,36 @@ body { min-width: 320px; }
 @keyframes pop-in { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 @keyframes bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .bar-grow { transform-origin: bottom; animation: bar-grow 650ms cubic-bezier(.22,.8,.3,1) both; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  [data-workspace-root] { animation: none !important; }
+  .spring-world-backdrop *,
+  .summer-world-backdrop *,
+  .autumn-world-backdrop *,
+  .winter-world-backdrop *,
+  .spring-world-dialog *,
+  .spring-world-overlay,
+  .spring-world-dialog,
+  .summer-world-dialog *,
+  .autumn-world-dialog *,
+  .winter-world-dialog * { animation: none !important; }
+  .spring-world-dialog svg animateMotion { display: none !important; }
+}
+
+@media (max-width: 640px) {
+  .spring-world-dialog { width: calc(100vw - 16px); max-height: 94dvh; gap: 10px; padding: 14px; border-radius: 20px; }
+  .spring-world-dialog__description { max-width: 28ch; }
+  .spring-world-paper .spring-crayon-scene { height: clamp(280px, 42vh, 380px); max-height: none; }
+  .summer-world-dialog { width: calc(100vw - 16px); max-height: 94dvh; gap: 10px; padding: 14px; border-radius: 20px; }
+  .summer-world-dialog .summer-world-scene-frame .summer-scene { height: clamp(280px, 42vh, 380px); max-height: none; }
+  .autumn-world-dialog { width: calc(100vw - 16px); max-height: 94dvh; gap: 10px; padding: 14px; border-radius: 20px; }
+  .autumn-world-dialog .autumn-world-frame .autumn-scene { height: clamp(280px, 42vh, 380px); max-height: none; }
+  .winter-world-dialog { width: calc(100vw - 16px); max-height: 94dvh; gap: 10px; padding: 14px; border-radius: 20px; }
+  .winter-world-dialog .winter-world-frame .winter-scene { height: clamp(260px, 38vh, 340px); max-height: none; }
+  .winter-accessories { gap: 2px; }
+  .winter-accessories button { padding: 5px 7px; font-size: 10px; }
+  .spring-world-tools { align-items: stretch; }
+  .spring-world-tools__actions { width: 100%; }
+  .spring-world-tools__count { margin-left: auto; }
+  .spring-world-tools > button { align-self: flex-start; }
+}

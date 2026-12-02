@@ -21,11 +21,13 @@ import { resolvePreferences } from '@/lib/computer/types';
 export function OptimizeWeekOperation({
   snapshot,
   onBack,
+  backLabel = 'All operations',
   onApply,
   onUndo,
 }: {
   snapshot: PlannerSnapshot;
   onBack: () => void;
+  backLabel?: string;
   onApply: (
     sessions: PlannedSession[],
   ) => { ok: true; addedEventIds: string[] } | { ok: false; error: string };
@@ -54,7 +56,7 @@ export function OptimizeWeekOperation({
         className="mb-3 flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-bold text-muted-foreground hover:bg-secondary hover:text-foreground"
         data-testid="button-optimize-week-back"
       >
-        <ChevronLeft size={13} />All operations
+        <ChevronLeft size={13} />{backLabel}
       </button>
 
       <h3 className="font-display text-base font-bold tracking-[-.03em]">Optimize my week</h3>
