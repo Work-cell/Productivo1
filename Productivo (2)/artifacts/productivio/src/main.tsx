@@ -6,10 +6,11 @@ import { ClerkAuthProvider } from '@/components/auth/ClerkAuthProvider';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { ThemeProvider } from '@/lib/theme-provider';
 import { initializeAnalytics } from '@/lib/analytics';
+import { getRouterBasePath } from '@/lib/router-base';
 
 import './index.css';
 
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+const basePath = getRouterBasePath(import.meta.env.BASE_URL);
 
 initializeAnalytics();
 

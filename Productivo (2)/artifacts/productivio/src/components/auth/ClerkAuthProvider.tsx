@@ -7,10 +7,11 @@ import { CircleAlert } from 'lucide-react';
 import AuthFrame from './AuthFrame';
 import { clearSignUpAttempt, markSignUpStarted } from '@/lib/analytics';
 import { configuredClerkKey, isClerkConfigured } from '@/lib/auth-config';
+import { getRouterBasePath } from '@/lib/router-base';
 import { useAccountSession } from '@/lib/use-account-session';
 import { useTheme } from '@/lib/theme-provider';
 
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+const basePath = getRouterBasePath(import.meta.env.BASE_URL);
 /**
  * `publishableKeyFromHost` lets a custom host supply its own key; it is only
  * consulted when this build actually has a key to begin with.
