@@ -1615,27 +1615,35 @@ function ThemeToggle() {
 
 function DesktopAppSettings() {
   const releaseUrl = 'https://github.com/Work-cell/Productivo1/releases/latest';
+  const sourceUrl = 'https://github.com/Work-cell/Productivo1/archive/refs/heads/main.zip';
   return <SettingsSection icon={<Download size={18} />} title="Desktop app" note="Download Productivio for Windows or macOS">
     <div className="space-y-4 py-2" data-testid="download-app-options">
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Download the ZIP, extract it, then open Productivio. The bundled planner works without Vercel or an internet connection. Sign-in and server syncing need internet.
+        Install the Windows app or download the macOS ZIP. The bundled planner works without Vercel or an internet connection. Sign-in and server syncing need internet.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <a
-          href={`${releaseUrl}/download/Productivio-win-x64.zip`}
+          href={`${releaseUrl}/download/Productivio-win-x64.exe`}
           className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:opacity-90"
           data-testid="link-download-windows"
         >
-          <Download size={16} />Download for Windows
+          <Download size={16} />Download Windows installer (.exe)
         </a>
         <a
           href={`${releaseUrl}/download/Productivio-mac-universal.zip`}
           className="flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-bold hover:bg-secondary"
           data-testid="link-download-macos"
         >
-          <Download size={16} />Download for macOS
+          <Download size={16} />Download for macOS (.zip)
         </a>
       </div>
+      <a
+        href={sourceUrl}
+        className="inline-flex items-center gap-2 text-xs font-bold underline underline-offset-2"
+        data-testid="link-download-source"
+      >
+        <FileDown size={15} />Download source files (.zip)
+      </a>
       <p className="text-xs leading-relaxed text-muted-foreground">
         Downloads are published on GitHub Releases. If no release is available yet, check back after the first desktop release.
         Unsigned downloads may show a Windows SmartScreen or macOS security warning.

@@ -105,9 +105,11 @@ describe('planner preferences', () => {
     expect(screen.queryByTestId('link-nav-download')).toBeNull();
     expect(screen.getByTestId('download-app-options')).not.toBeNull();
     expect(screen.getByTestId('link-download-windows').getAttribute('href'))
-      .toBe('https://github.com/Work-cell/Productivo1/releases/latest/download/Productivio-win-x64.zip');
+      .toBe('https://github.com/Work-cell/Productivo1/releases/latest/download/Productivio-win-x64.exe');
     expect(screen.getByTestId('link-download-macos').getAttribute('href'))
       .toBe('https://github.com/Work-cell/Productivo1/releases/latest/download/Productivio-mac-universal.zip');
+    expect(screen.getByTestId('link-download-source').getAttribute('href'))
+      .toBe('https://github.com/Work-cell/Productivo1/archive/refs/heads/main.zip');
     expect(screen.getByText(/without Vercel/i)).not.toBeNull();
     expect(screen.getByText(/no `\.env` files or secret keys/i)).not.toBeNull();
   });

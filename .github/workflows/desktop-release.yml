@@ -16,9 +16,11 @@ jobs:
           - platform: windows
             runner: windows-latest
             script: desktop:win
+            artifact: '*.exe'
           - platform: macos
             runner: macos-latest
             script: desktop:mac
+            artifact: '*.zip'
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -33,13 +35,13 @@ jobs:
       - name: Install dependencies
         working-directory: Productivo (2)
         run: pnpm install --frozen-lockfile
-      - name: Build desktop ZIP
+      - name: Build desktop installer or ZIP
         working-directory: Productivo (2)
         run: pnpm --filter @workspace/productivio run ${{ matrix.script }}
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.platform }}
-          path: Productivo (2)/artifacts/productivio/release/*.zip
+          path: Productivo (2)/artifacts/productivio/release/${{ matrix.artifact }}
           if-no-files-found: error
 
   publish:
@@ -54,4 +56,4 @@ jobs:
         with:
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: release-assets/*.zip
+          files: release-assets/*

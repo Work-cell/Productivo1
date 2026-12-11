@@ -24,11 +24,11 @@ when it is opened again.
 
 ## Desktop app releases
 
-The Windows and macOS desktop ZIPs bundle the frontend and can open the local
-planner without Vercel. Sign-in and server syncing still require an internet
-connection. Releases are built from version tags (`v*`) by GitHub Actions and
-published to GitHub Releases. The packaged files are explicitly allowlisted;
-local `.env` files and secret keys are not included.
+The Windows desktop installer and macOS desktop ZIP bundle the frontend and
+can open the local planner without Vercel. Sign-in and server syncing still
+require an internet connection. Releases are built from version tags (`v*`) by
+GitHub Actions and published to GitHub Releases. The packaged files are
+explicitly allowlisted; local `.env` files and secret keys are not included.
 
 The project is licensed under PolyForm Noncommercial 1.0.0. Personal
 experimentation and non-commercial sharing are permitted under its terms;

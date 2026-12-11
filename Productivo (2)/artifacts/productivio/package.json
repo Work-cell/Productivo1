@@ -9,7 +9,7 @@
     "dev": "vite --config vite.config.ts --host 0.0.0.0",
     "build": "vite build --config vite.config.ts",
     "desktop:web": "node desktop/build-web.mjs",
-    "desktop:win": "pnpm run desktop:web && electron-builder --win zip --x64",
+    "desktop:win": "pnpm run desktop:web && electron-builder --win nsis --x64",
     "desktop:mac": "pnpm run desktop:web && electron-builder --mac zip --universal",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "test": "PORT=4173 BASE_PATH=/ vitest run --config vite.config.ts",
@@ -110,7 +110,7 @@
     ],
     "artifactName": "Productivio-${os}-${arch}.${ext}",
     "win": {
-      "target": ["zip"]
+      "target": ["nsis"]
     },
     "mac": {
       "category": "public.app-category.productivity",
