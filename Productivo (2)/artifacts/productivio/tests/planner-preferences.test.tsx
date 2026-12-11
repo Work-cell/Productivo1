@@ -100,8 +100,9 @@ afterEach(() => {
 describe('planner preferences', () => {
   it('shows desktop downloads and explains offline behavior', () => {
     render(<App />);
-    navigateTo('link-nav-download');
+    navigateTo('link-nav-settings');
 
+    expect(screen.queryByTestId('link-nav-download')).toBeNull();
     expect(screen.getByTestId('download-app-options')).not.toBeNull();
     expect(screen.getByTestId('link-download-windows').getAttribute('href'))
       .toBe('https://github.com/Work-cell/Productivo1/releases/latest/download/Productivio-win-x64.zip');
