@@ -1,11 +1,16 @@
 {
   "name": "@workspace/productivio",
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "vite --config vite.config.ts --host 0.0.0.0",
     "build": "vite build --config vite.config.ts",
+    "desktop:web": "node desktop/build-web.mjs",
+    "desktop:win": "pnpm run desktop:web && electron-builder --win zip --x64",
+    "desktop:mac": "pnpm run desktop:web && electron-builder --mac zip --universal",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "test": "PORT=4173 BASE_PATH=/ vitest run --config vite.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
@@ -77,10 +82,39 @@
     "vite": "catalog:",
     "vitest": "^5.1.0",
     "wouter": "^3.3.5",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
   },
   "dependencies": {
     "@clerk/react": "^6.17.2",
     "@clerk/themes": "^2.4.57"
+  },
+  "build": {
+    "appId": "com.productivio.desktop",
+    "productName": "Productivio",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/main.cjs",
+      "dist/public/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../../LICENSE",
+        "to": "LICENSE"
+      }
+    ],
+    "artifactName": "Productivio-${os}-${arch}.${ext}",
+    "win": {
+      "target": ["zip"]
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": ["zip"]
+    }
   }
 }

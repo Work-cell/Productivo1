@@ -1,0 +1,57 @@
+name: Desktop app release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - platform: windows
+            runner: windows-latest
+            script: desktop:win
+          - platform: macos
+            runner: macos-latest
+            script: desktop:mac
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: Productivo (2)/pnpm-lock.yaml
+      - name: Install dependencies
+        working-directory: Productivo (2)
+        run: pnpm install --frozen-lockfile
+      - name: Build desktop ZIP
+        working-directory: Productivo (2)
+        run: pnpm --filter @workspace/productivio run ${{ matrix.script }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.platform }}
+          path: Productivo (2)/artifacts/productivio/release/*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: release-assets/*.zip

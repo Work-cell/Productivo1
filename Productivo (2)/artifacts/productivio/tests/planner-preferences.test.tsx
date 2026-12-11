@@ -98,6 +98,33 @@ afterEach(() => {
 });
 
 describe('planner preferences', () => {
+  it('shows desktop downloads and explains offline behavior', () => {
+    render(<App />);
+    navigateTo('link-nav-download');
+
+    expect(screen.getByTestId('download-app-options')).not.toBeNull();
+    expect(screen.getByTestId('link-download-windows').getAttribute('href'))
+      .toBe('https://github.com/Work-cell/Productivo1/releases/latest/download/Productivio-win-x64.zip');
+    expect(screen.getByTestId('link-download-macos').getAttribute('href'))
+      .toBe('https://github.com/Work-cell/Productivo1/releases/latest/download/Productivio-mac-universal.zip');
+    expect(screen.getByText(/without Vercel/i)).not.toBeNull();
+    expect(screen.getByText(/no `\.env` files or secret keys/i)).not.toBeNull();
+  });
+
+  it('keeps the overview priority reason without repeating the separate priority label', () => {
+    savePreferences({ focusMode: true });
+    saveStudentValue('tasks', [
+      task('high-priority-overview', 'Prepare tomorrow’s presentation', dateKey(addDays(new Date(), 1)), 'high'),
+    ]);
+    saveStudentValue('events', []);
+    render(<App />);
+
+    const row = screen.getByTestId('row-task-high-priority-overview');
+    expect(within(row).getByTestId('text-rank-reason-high-priority-overview').textContent)
+      .toContain('High priority');
+    expect(within(row).queryByText('high priority', { exact: true })).toBeNull();
+  });
+
   it('changes which tasks appear on the dashboard when focus mode is switched off', () => {
     savePreferences({ focusMode: true });
     saveStudentValue('tasks', [

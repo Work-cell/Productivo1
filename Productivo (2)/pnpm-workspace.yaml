@@ -149,5 +149,6 @@ overrides:
   js-yaml: '4.3.2'
 
 allowBuilds:
-  '@clerk/shared': set this to true or false
-  esbuild: set this to true or false
+  '@clerk/shared': false
+  electron: true
+  esbuild: true

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import {
-  ArrowUpRight, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays,
+  ArrowUpRight, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays, Download,
   AlarmClock, CalendarPlus, Check, CheckCircle2, CheckSquare2, ChevronLeft,
   ChevronRight, Circle, CircleAlert, Clock3, Filter,
   Copy, FileDown, FolderKanban, GraduationCap, LayoutDashboard, ListTodo, LockKeyhole, Menu,
@@ -1342,6 +1342,7 @@ function PlannerWorkspace({
             />}</Route>
             <Route path="/projects">{() => <ProjectsView projects={projects} tasks={tasks} onSave={saveProject} onDelete={deleteProject} onAddTask={projectId => setTaskModal({ open: true, projectId })} />}</Route>
             <Route path="/settings">{() => <SettingsView accountName={accountName} accountEmail={accountEmail} accountImageUrl={accountImageUrl} isSignedIn={Boolean(isSignedIn)} guestMode={guestMode} focusMode={focusMode} setFocusMode={setFocusMode} compactRows={dense} setCompactRows={setDense} weekStart={weekStart} setWeekStart={setWeekStart} onDownload={downloadPlannerCopy} downloadFailed={downloadFailed} onImport={replacePlannerData} onRemoveLocalPlanner={handleRemoveLocalPlanner} />}</Route>
+            <Route path="/download">{() => <DownloadAppView />}</Route>
             <Route>{() => <NotFoundView />}</Route>
           </Switch>
         </>
@@ -1418,6 +1419,7 @@ const navItems = [
   { href: '/tasks', label: 'Tasks', icon: CheckSquare2 },
   { href: '/calendar', label: 'Calendar', icon: CalendarDays },
   { href: '/projects', label: 'Projects', icon: FolderKanban },
+  { href: '/download', label: 'Download', icon: Download },
 ];
 
 function WorkspaceShell({ children, search, setSearch, searchResults, mobileNav, setMobileNav, onQuickAdd, onOpenComputer, onExploreSpring, showExploreSpring, onExploreSummer, showExploreSummer, onExploreAutumn, showExploreAutumn, onExploreWinter, showExploreWinter, accountName, accountEmail, accountImageUrl, isSignedIn, guestMode, onExitGuest }: {
@@ -1613,6 +1615,61 @@ function ThemeToggle() {
   );
 }
 
+function DownloadAppView() {
+  const releaseUrl = 'https://github.com/Work-cell/Productivo1/releases/latest';
+  return <div className="animate-in">
+    <PageIntro
+      eyebrow="Desktop app"
+      title="Productivio, ready to open."
+      description="Download the desktop app for Windows or macOS. It includes the website so your personal planner can open without Vercel or an internet connection."
+    />
+    <section className="surface max-w-3xl rounded-2xl p-5 sm:p-7" data-testid="download-app-options">
+      <h3 className="font-display text-xl font-bold tracking-[-.035em]">Choose your download</h3>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        Download the ZIP, extract it, then open Productivio. Your planner stays on this device unless you sign in and use the online services.
+      </p>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <a
+          href={`${releaseUrl}/download/Productivio-win-x64.zip`}
+          className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:opacity-90"
+          data-testid="link-download-windows"
+        >
+          <Download size={16} />Download for Windows
+        </a>
+        <a
+          href={`${releaseUrl}/download/Productivio-mac-universal.zip`}
+          className="flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-bold hover:bg-secondary"
+          data-testid="link-download-macos"
+        >
+          <Download size={16} />Download for macOS
+        </a>
+      </div>
+      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+        Downloads are published on GitHub Releases. If no release is available yet, check back after the first desktop release.
+        Unsigned downloads may show a Windows SmartScreen or macOS security warning.
+      </p>
+    </section>
+    <section className="mt-4 max-w-3xl rounded-2xl border border-tone-warn-border bg-tone-warn-bg p-5 text-tone-warn-text-strong">
+      <h3 className="text-sm font-bold">A few things to know</h3>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed">
+        <li>The desktop app runs its bundled interface, so basic planner use does not depend on Vercel.</li>
+        <li>Sign-in and server syncing need an internet connection. This download contains no `.env` files or secret keys.</li>
+        <li>Task reminders can notify only while the desktop app is open.</li>
+        <li>The source is licensed for non-commercial use. You may experiment with and share it under the included license, but may not sell it or use it commercially.</li>
+      </ul>
+      <a
+        href="https://github.com/Work-cell/Productivo1/blob/main/Productivo%20(2)/LICENSE"
+        target="_blank"
+        rel="noreferrer"
+        className="mt-3 inline-flex text-xs font-bold underline underline-offset-2"
+        data-testid="link-download-license"
+      >
+        Read the license
+      </a>
+    </section>
+  </div>;
+}
+
 function AccountAvatar({ name, imageUrl, size }: { name: string; imageUrl?: string; size: string }) {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'S';
   return <span className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-tone-coral-solid font-display text-xs font-bold text-tone-danger-text-strong ${size}`}>
@@ -1735,10 +1792,20 @@ function TaskRow({ task, parentTitle, onToggle, onDelete, onEdit, onDuplicate, o
         {task.reminderAt && <span className="rounded bg-tone-warn-bg px-1.5 py-0.5 text-[9px] font-semibold text-tone-warn-text">Reminder set</span>}
         {overdue && !task.completed && <span className="rounded bg-tone-coral-bg px-1.5 py-0.5 text-[9px] font-bold text-tone-danger-text">Overdue</span>}
         {reason && !task.completed && !overdue && <span className="rounded bg-tone-success-bg px-1.5 py-0.5 text-[9px] font-bold text-tone-success-text" data-testid={`text-rank-reason-${task.id}`}>{reason}</span>}
-        <span className={`font-mono-custom text-[9px] ${task.priority === 'high' ? 'text-tone-danger-solid' : task.priority === 'medium' ? 'text-tone-warn-text' : 'text-muted-foreground'}`}>{task.priority} priority</span>
+        {!reason && <span className={`font-mono-custom text-[9px] ${task.priority === 'high' ? 'text-tone-danger-solid' : task.priority === 'medium' ? 'text-tone-warn-text' : 'text-muted-foreground'}`}>{task.priority} priority</span>}
       </div>
     </div>
     <span className={`hidden shrink-0 font-mono-custom text-[10px] sm:block ${overdue && !task.completed ? 'font-bold text-tone-danger-text' : 'text-muted-foreground'}`}>{formatShortDate(task.dueDate)}</span>
+    {onDelete && <button
+      type="button"
+      onClick={() => onDelete(task.id)}
+      aria-label={`Delete ${task.title}`}
+      title="Delete task"
+      className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-tone-danger-bg hover:text-destructive"
+      data-testid={`button-delete-task-${task.id}`}
+    >
+      <Trash2 size={14} />
+    </button>}
     {hasActions && <details className="relative shrink-0">
       <summary aria-label={`Options for ${task.title}`} title="Task options" className="grid h-8 w-8 cursor-pointer list-none place-items-center rounded-md text-muted-foreground hover:bg-card hover:text-foreground [&::-webkit-details-marker]:hidden" data-testid={`button-task-options-${task.id}`}>
         <MoreHorizontal size={16} />
@@ -1748,7 +1815,6 @@ function TaskRow({ task, parentTitle, onToggle, onDelete, onEdit, onDuplicate, o
         {onDuplicate && <button type="button" role="menuitem" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onDuplicate(task); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-secondary" data-testid={`button-duplicate-task-${task.id}`}><Copy size={13} />Duplicate</button>}
         {onAddSubtask && <button type="button" role="menuitem" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onAddSubtask(task); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-secondary" data-testid={`button-add-subtask-${task.id}`}><ListPlus size={13} />Create subtask</button>}
         {onReminder && <button type="button" role="menuitem" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onReminder(task); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-secondary" data-testid={`button-task-reminder-${task.id}`}><AlarmClock size={13} />{task.reminderAt ? 'Edit reminder' : 'Add reminder'}</button>}
-        {onDelete && <button type="button" role="menuitem" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onDelete(task.id); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-tone-danger-text hover:bg-tone-danger-bg" data-testid={`button-delete-task-${task.id}`}><Trash2 size={13} />Delete task</button>}
       </div>
     </details>}
   </div>;
@@ -2604,6 +2670,7 @@ function App() {
       <Route path="/calendar" component={() => <StudentWorkspaceRoute />} />
       <Route path="/projects" component={() => <StudentWorkspaceRoute />} />
       <Route path="/settings" component={() => <StudentWorkspaceRoute />} />
+      <Route path="/download" component={() => <StudentWorkspaceRoute />} />
       <Route component={NotFoundView} />
     </Switch>
   );

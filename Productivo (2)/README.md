@@ -21,3 +21,17 @@ Task reminders use browser notifications and fire only while Productivio is
 open in that browser. Allow notifications when prompted and keep the page open
 until the reminder time; reminders are saved with the planner and restored
 when it is opened again.
+
+## Desktop app releases
+
+The Windows and macOS desktop ZIPs bundle the frontend and can open the local
+planner without Vercel. Sign-in and server syncing still require an internet
+connection. Releases are built from version tags (`v*`) by GitHub Actions and
+published to GitHub Releases. The packaged files are explicitly allowlisted;
+local `.env` files and secret keys are not included.
+
+The project is licensed under PolyForm Noncommercial 1.0.0. Personal
+experimentation and non-commercial sharing are permitted under its terms;
+commercial use and resale are not. This replaces the repository's previous
+MIT declaration for future distributions and does not revoke rights already
+granted to earlier copies.
