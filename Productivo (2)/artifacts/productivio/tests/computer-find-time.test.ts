@@ -258,6 +258,21 @@ describe('find a suitable time', () => {
     expect(result.explanation).toMatch(/Best match/);
   });
 
+  it('does not suggest a same-day start before the current local time', () => {
+    const result = findSuitableTime(
+      { operation: 'FIND_SUITABLE_TIME', taskId: 'a' },
+      snapshot([task({ id: 'a', dueDate: TODAY })]),
+      makeId,
+      new Date(2026, 10, 23, 18, 0, 30),
+    );
+
+    expect(result.status).toBe('success');
+    expect(result.proposedSessions.length).toBeGreaterThan(0);
+    expect(result.proposedSessions.every(session =>
+      session.date !== TODAY || session.startMinutes >= 18 * 60 + 1,
+    )).toBe(true);
+  });
+
   it('asks for a duration instead of guessing one', () => {
     const result = findSuitableTime(
       { operation: 'FIND_SUITABLE_TIME', taskId: 'a' },

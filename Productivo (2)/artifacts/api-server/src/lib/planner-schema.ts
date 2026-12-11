@@ -27,7 +27,9 @@ export type PlannerTask = {
   priority: Priority;
   completed: boolean;
   projectId?: string;
+  parentTaskId?: string;
   calendarEventId?: string;
+  reminderAt?: string;
   /** Total estimated work, in minutes. */
   durationMinutes?: number;
   /** Work still outstanding, in minutes. */
@@ -113,6 +115,16 @@ const requireString = (value: unknown, label: string, max: number): string => {
 const optionalString = (value: unknown, label: string, max: number): string | undefined => {
   if (value === undefined || value === null || value === "") return undefined;
   return requireString(value, label, max);
+};
+
+const optionalDateTime = (value: unknown, label: string): string | undefined => {
+  const dateTime = optionalString(value, label, 40);
+  if (!dateTime) return undefined;
+  const parsed = new Date(dateTime);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString() !== dateTime) {
+    throw new PlannerValidationError(`${label} must be a valid ISO date and time.`);
+  }
+  return dateTime;
 };
 
 const requireDate = (value: unknown, label: string): string => {
@@ -201,7 +213,9 @@ export function validateTask(raw: unknown): PlannerTask {
     priority: raw.priority,
     completed: raw.completed,
     projectId: optionalString(raw.projectId, "A task project id", 200),
+    parentTaskId: optionalString(raw.parentTaskId, "A parent task id", 200),
     calendarEventId: optionalString(raw.calendarEventId, "A task calendar event id", 200),
+    reminderAt: optionalDateTime(raw.reminderAt, "A task reminder"),
     // Scheduling fields are carried through exactly as supplied.
     ...(durationMinutes !== undefined ? { durationMinutes } : {}),
     ...(remainingMinutes !== undefined ? { remainingMinutes } : {}),
@@ -318,6 +332,10 @@ export function validatePlanner(raw: unknown): PlannerDocument {
 
   if (tasks.some(task => task.projectId && !projectIds.has(task.projectId))) {
     throw new PlannerValidationError("A task refers to a project that does not exist.");
+  }
+  const taskById = new Map(tasks.map(task => [task.id, task]));
+  if (tasks.some(task => task.parentTaskId && (!taskById.has(task.parentTaskId) || task.parentTaskId === task.id))) {
+    throw new PlannerValidationError("A subtask must refer to a different task that exists.");
   }
   if (tasks.some(task => task.calendarEventId && !eventIds.has(task.calendarEventId))) {
     throw new PlannerValidationError("A task refers to a calendar event that does not exist.");

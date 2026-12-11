@@ -105,12 +105,14 @@ export function findAvailability({
   events,
   preferences,
   minimumSlotMinutes = 1,
+  notBefore,
 }: {
   startDate: ISODate;
   endDate: ISODate;
   events: SchedulingEvent[];
   preferences: SchedulingPreferences;
   minimumSlotMinutes?: number;
+  notBefore?: { date: ISODate; minutes: number };
 }): AvailabilityResult {
   const warnings: string[] = [];
   const skippedEvents: AvailabilityResult['skippedEvents'] = [];
@@ -166,9 +168,13 @@ export function findAvailability({
 
   for (const date of dates) {
     if (!preferences.availableDays.includes(weekdayOf(date))) continue;
+    const dateWindow = date === notBefore?.date
+      ? { ...window, startMinutes: Math.max(window.startMinutes, notBefore.minutes) }
+      : window;
+    if (dateWindow.startMinutes >= dateWindow.endMinutes) continue;
     const busy = byDate.get(date) ?? [];
-    const padded = applyBuffer(busy, preferences.bufferMinutes, window);
-    for (const gap of subtractIntervals(window, padded)) {
+    const padded = applyBuffer(busy, preferences.bufferMinutes, dateWindow);
+    for (const gap of subtractIntervals(dateWindow, padded)) {
       if (gap.endMinutes - gap.startMinutes < minimumSlotMinutes) continue;
       if (!localTimeExists(date, gap.startMinutes)) continue;
       freeSlots.push({ date, startMinutes: gap.startMinutes, endMinutes: gap.endMinutes });

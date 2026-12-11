@@ -95,6 +95,7 @@ export function findSuitableTime(
   request: FindTimeRequest,
   snapshot: PlannerSnapshot,
   makeId: (taskId: string, index: number) => string = defaultIdFactory,
+  now: Date = new Date(),
 ): FindTimeResult {
   const fail = (message: string): FindTimeResult => ({
     operation: 'FIND_SUITABLE_TIME',
@@ -185,6 +186,12 @@ export function findSuitableTime(
     events: snapshot.events,
     preferences,
     minimumSlotMinutes: preferences.minSessionMinutes,
+    notBefore: snapshot.today === localDateKey(now)
+      ? {
+          date: snapshot.today,
+          minutes: now.getHours() * 60 + now.getMinutes() + (now.getSeconds() || now.getMilliseconds() ? 1 : 0),
+        }
+      : undefined,
   });
 
   const warnings = [...analysis.warnings, ...availability.warnings];
@@ -387,3 +394,6 @@ const clock = (minutes: number): string => {
   const hour12 = hours % 12 === 0 ? 12 : hours % 12;
   return `${hour12}:${String(mins).padStart(2, '0')} ${suffix}`;
 };
+
+const localDateKey = (date: Date): ISODate =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;

@@ -31,6 +31,8 @@ type TestTask = {
   category: string;
   priority: 'high' | 'medium' | 'low';
   completed: boolean;
+  parentTaskId?: string;
+  reminderAt?: string;
 };
 
 function saveStudentValue(key: string, value: unknown) {
@@ -92,6 +94,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 describe('planner preferences', () => {
@@ -213,6 +216,65 @@ describe('planner preferences', () => {
     fireEvent.click(screen.getByTestId('button-save-task'));
     expect(screen.getByTestId('task-form-problem').textContent).toContain('end after it starts');
     expect(screen.getByTestId('input-task-title')).not.toBeNull();
+  });
+
+  it('duplicates a task and creates a linked subtask from its task options', async () => {
+    savePreferences({ focusMode: false });
+    saveStudentValue('tasks', [task('parent-task', 'Prepare project', '2099-05-05', 'high')]);
+    saveStudentValue('events', []);
+    render(<App />);
+    navigateTo('link-nav-tasks');
+
+    const parentRow = screen.getByTestId('row-task-parent-task');
+    fireEvent.click(within(parentRow).getByTestId('button-task-options-parent-task'));
+    fireEvent.click(within(parentRow).getByTestId('button-duplicate-task-parent-task'));
+
+    await waitFor(() => {
+      const saved = JSON.parse(window.localStorage.getItem(`${storagePrefix}tasks`) ?? '[]') as Task[];
+      expect(saved.some(item => item.title === 'Prepare project (copy)' && !item.completed)).toBe(true);
+    });
+
+    fireEvent.click(within(parentRow).getByTestId('button-task-options-parent-task'));
+    fireEvent.click(within(parentRow).getByTestId('button-add-subtask-parent-task'));
+    fireEvent.change(screen.getByTestId('input-task-title'), { target: { value: 'Draft first section' } });
+    fireEvent.click(screen.getByTestId('button-save-task'));
+
+    await waitFor(() => {
+      const saved = JSON.parse(window.localStorage.getItem(`${storagePrefix}tasks`) ?? '[]') as Task[];
+      expect(saved.find(item => item.title === 'Draft first section')?.parentTaskId).toBe('parent-task');
+    });
+    expect(screen.getByText('Subtask of Prepare project')).not.toBeNull();
+  });
+
+  it('saves a reminder after explaining it only notifies while the site is open', async () => {
+    class NotificationMock {
+      static permission = 'granted';
+      static requestPermission = vi.fn().mockResolvedValue('granted');
+      constructor(_title: string, _options?: NotificationOptions) {}
+    }
+    vi.stubGlobal('Notification', NotificationMock);
+    savePreferences({ focusMode: false });
+    saveStudentValue('tasks', [task('reminder-task', 'Review notes', '2099-05-06')]);
+    saveStudentValue('events', []);
+    render(<App />);
+    navigateTo('link-nav-tasks');
+
+    const row = screen.getByTestId('row-task-reminder-task');
+    fireEvent.click(within(row).getByTestId('button-task-options-reminder-task'));
+    fireEvent.click(within(row).getByTestId('button-task-reminder-reminder-task'));
+    expect(screen.getByText(/only while Productivio is open/i)).not.toBeNull();
+
+    const reminder = new Date(Date.now() + 60 * 60 * 1000);
+    const localInputValue = new Date(reminder.getTime() - reminder.getTimezoneOffset() * 60_000)
+      .toISOString()
+      .slice(0, 16);
+    fireEvent.change(screen.getByTestId('input-task-reminder'), { target: { value: localInputValue } });
+    fireEvent.click(screen.getByTestId('button-save-reminder'));
+
+    await waitFor(() => {
+      const saved = JSON.parse(window.localStorage.getItem(`${storagePrefix}tasks`) ?? '[]') as Task[];
+      expect(saved.find(item => item.id === 'reminder-task')?.reminderAt).toBe(new Date(localInputValue).toISOString());
+    });
   });
 
   it('restores focus mode, compact rows, and week start after a fresh app mount', () => {

@@ -17,7 +17,9 @@ export type Task = {
   priority: Priority;
   completed: boolean;
   projectId?: string;
+  parentTaskId?: string;
   calendarEventId?: string;
+  reminderAt?: string;
   /** Total estimated work, in minutes. */
   durationMinutes?: number;
   /** Work still outstanding, in minutes. */

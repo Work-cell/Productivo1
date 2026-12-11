@@ -58,7 +58,10 @@ describe('scheduling fields survive the server round trip', () => {
             preferredTimeOfDay: 'morning',
             splittable: true,
             minSessionMinutes: 45,
+            parentTaskId: 'parent-task',
+            reminderAt: '2026-12-01T10:30:00.000Z',
           }),
+          task({ id: 'parent-task' }),
         ],
       }),
     );
@@ -71,6 +74,8 @@ describe('scheduling fields survive the server round trip', () => {
       splittable: true,
       minSessionMinutes: 45,
     });
+    expect(document.tasks[0].parentTaskId).toBe('parent-task');
+    expect(document.tasks[0].reminderAt).toBe('2026-12-01T10:30:00.000Z');
   });
 
   it('keeps sessionOf and movable on events', () => {
@@ -206,6 +211,16 @@ describe('rejects scheduling data that cannot be trusted', () => {
     expect(() =>
       validatePlanner(planner({ events: [event({ sessionOf: 'ghost-task' })] })),
     ).toThrow(PlannerValidationError);
+  });
+
+  it('rejects a subtask whose parent does not exist', () => {
+    expect(() => validatePlanner(planner({ tasks: [task({ parentTaskId: 'ghost-task' })] })))
+      .toThrow(PlannerValidationError);
+  });
+
+  it('rejects an invalid reminder timestamp', () => {
+    expect(() => validatePlanner(planner({ tasks: [task({ reminderAt: 'next Tuesday' })] })))
+      .toThrow(PlannerValidationError);
   });
 
   it('rejects a session for a completed task', () => {

@@ -1,11 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import {
   ArrowUpRight, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays,
-  CalendarPlus, Check, CheckCircle2, CheckSquare2, ChevronLeft,
+  AlarmClock, CalendarPlus, Check, CheckCircle2, CheckSquare2, ChevronLeft,
   ChevronRight, Circle, CircleAlert, Clock3, Filter,
-  FileDown, FolderKanban, GraduationCap, LayoutDashboard, ListTodo, LockKeyhole, Menu,
+  Copy, FileDown, FolderKanban, GraduationCap, LayoutDashboard, ListTodo, LockKeyhole, Menu,
   LogIn, LogOut, MoreHorizontal, Moon, Pencil, Plus, Search, Settings, ShieldCheck,
-  SlidersHorizontal, Sun, Target, Trash2, Upload, UserRound, X, PanelTop, Flower2, Leaf, Snowflake
+  SlidersHorizontal, Sun, Target, Trash2, Upload, UserRound, X, PanelTop, Flower2, Leaf, Snowflake, ListPlus
 } from 'lucide-react';
 import { useAccountSession } from '@/lib/use-account-session';
 import { isClerkConfigured } from '@/lib/auth-config';
@@ -39,7 +39,7 @@ type ProjectStatus = 'on-track' | 'at-risk' | 'completed';
 type PreferredTimeOfDay = 'morning' | 'afternoon' | 'evening' | 'any';
 type SchedulingMode = 'balanced' | 'deadline' | 'workload';
 /** Scheduling fields are optional: absent means "not known", never a default. */
-type Task = { id: string; title: string; dueDate: string; category: string; priority: Priority; completed: boolean; projectId?: string; calendarEventId?: string; durationMinutes?: number; remainingMinutes?: number; earliestStart?: string; preferredTimeOfDay?: PreferredTimeOfDay; splittable?: boolean; minSessionMinutes?: number };
+type Task = { id: string; title: string; dueDate: string; category: string; priority: Priority; completed: boolean; projectId?: string; parentTaskId?: string; calendarEventId?: string; reminderAt?: string; durationMinutes?: number; remainingMinutes?: number; earliestStart?: string; preferredTimeOfDay?: PreferredTimeOfDay; splittable?: boolean; minSessionMinutes?: number };
 type TaskDraft = Omit<Task, 'id' | 'completed'> & { scheduledStartMinutes?: number; scheduledEndMinutes?: number };
 type CalendarEvent = { id: string; title: string; date: string; day: number; startMinutes: number; endMinutes: number; color: string; taskId?: string; sessionOf?: string; movable?: boolean };
 type CalendarEventDraft = Pick<CalendarEvent, 'title' | 'date' | 'startMinutes' | 'endMinutes' | 'color'>;
@@ -192,6 +192,15 @@ const requireDate = (value: unknown, label: string): string => {
   return date;
 };
 
+const requireDateTime = (value: unknown, label: string): string => {
+  const dateTime = requireString(value, label, 40);
+  const parsed = new Date(dateTime);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString() !== dateTime) {
+    throw new Error(`${label} must be a valid date and time.`);
+  }
+  return dateTime;
+};
+
 function parsePlannerExport(value: unknown): PlannerData {
   if (!isRecord(value) || value.format !== 'productivio-planner' || value.version !== 1 || !isRecord(value.data)) {
     throw new Error('This is not a supported Productivio planner file.');
@@ -211,9 +220,17 @@ function parsePlannerExport(value: unknown): PlannerData {
       priority: entry.priority,
       completed: entry.completed,
       projectId: requireOptionalId(entry.projectId, 'Task project ID'),
+      parentTaskId: requireOptionalId(entry.parentTaskId, 'Parent task ID'),
       calendarEventId: requireOptionalId(entry.calendarEventId, 'Task calendar event ID'),
+      reminderAt: entry.reminderAt === undefined
+        ? undefined
+        : requireDateTime(entry.reminderAt, 'Task reminder'),
     };
   });
+  const taskIds = new Set(tasks.map(task => task.id));
+  if (tasks.some(task => task.parentTaskId && (!taskIds.has(task.parentTaskId) || task.parentTaskId === task.id))) {
+    throw new Error('A subtask must refer to a different task in this planner file.');
+  }
 
   const events = requireArray(raw.events, 'Calendar events').map((entry): CalendarEvent => {
     if (!isRecord(entry)) throw new Error('A calendar event in this file is not valid.');
@@ -271,7 +288,6 @@ function parsePlannerExport(value: unknown): PlannerData {
   uniqueIds(projects, 'Projects');
   const projectIds = new Set(projects.map(project => project.id));
   const eventIds = new Set(events.map(event => event.id));
-  const taskIds = new Set(tasks.map(task => task.id));
   if (tasks.some(task => task.projectId && !projectIds.has(task.projectId))) throw new Error('A task refers to a project that is not in this file.');
   if (tasks.some(task => task.calendarEventId && !eventIds.has(task.calendarEventId))) throw new Error('A task refers to a calendar event that is not in this file.');
   if (events.some(event => event.taskId && !taskIds.has(event.taskId))) throw new Error('A calendar event refers to a task that is not in this file.');
@@ -536,7 +552,16 @@ function PlannerWorkspace({
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [downloadFailed, setDownloadFailed] = useState(false);
   const [search, setSearch] = useState('');
-  const [taskModal, setTaskModal] = useState<{ open: boolean; task?: Task; date?: string; projectId?: string }>({ open: false });
+  const [taskModal, setTaskModal] = useState<{
+    open: boolean;
+    task?: Task;
+    date?: string;
+    projectId?: string;
+    parentTaskId?: string;
+    parentTaskTitle?: string;
+    prefill?: Partial<Task>;
+  }>({ open: false });
+  const [reminderTask, setReminderTask] = useState<Task | null>(null);
   const [eventModal, setEventModal] = useState<{ open: boolean; date?: string; minutes?: number; event?: CalendarEvent }>({ open: false });
   const [mobileNav, setMobileNav] = useState(false);
   const [computerOpen, setComputerOpen] = useState(false);
@@ -571,11 +596,76 @@ function PlannerWorkspace({
   const accountName = guestMode ? 'Guest planner' : user?.fullName || user?.username || user?.primaryEmailAddress?.emailAddress || (accountLoaded ? 'Signed out' : 'Loading account');
   const accountEmail = guestMode ? 'Saved in this browser' : user?.primaryEmailAddress?.emailAddress ?? '';
   const accountImageUrl = user?.imageUrl;
-  const notify = (text: string, tone: ToastMessage['tone'] = 'good') => {
+  const notify = useCallback((text: string, tone: ToastMessage['tone'] = 'good') => {
     const id = Date.now();
     setToast({ id, text, tone });
     window.setTimeout(() => setToast(current => current?.id === id ? null : current), 2600);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    void navigator.serviceWorker.register('/service-worker.js').catch(() => {
+      notify('Reminder notification click support could not be enabled.', 'warn');
+    });
+  }, [notify]);
+
+  useEffect(() => {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+    const timerIds: number[] = [];
+    for (const task of tasks) {
+      if (task.completed || !task.reminderAt) continue;
+      const targetTime = Date.parse(task.reminderAt);
+      if (!Number.isFinite(targetTime)) continue;
+
+      const schedule = () => {
+        const delay = Math.max(0, targetTime - Date.now());
+        const timerId = window.setTimeout(() => {
+          if (Date.now() < targetTime) {
+            schedule();
+            return;
+          }
+
+          void (async () => {
+            try {
+              const registration = 'serviceWorker' in navigator
+                ? await navigator.serviceWorker.getRegistration()
+                : undefined;
+              if (registration) {
+                await registration.showNotification(`Task reminder: ${task.title}`, {
+                  body: 'Open Productivio to view your task.',
+                  tag: `task-reminder-${task.id}`,
+                  data: { url: '/tasks' },
+                });
+              } else {
+                const notification = new Notification(`Task reminder: ${task.title}`, {
+                  body: 'Open Productivio to view your task.',
+                  tag: `task-reminder-${task.id}`,
+                });
+                notification.onclick = () => {
+                  window.focus();
+                  window.location.assign('/tasks');
+                };
+              }
+              setTasks(current => current.map(item =>
+                item.id === task.id ? { ...item, reminderAt: undefined } : item,
+              ));
+            } catch {
+              setTasks(current => current.map(item =>
+                item.id === task.id ? { ...item, reminderAt: undefined } : item,
+              ));
+              notify('A task reminder could not be shown. Check browser notification permissions.', 'warn');
+            }
+          })();
+        }, Math.min(delay, 2_147_000_000));
+        timerIds.push(timerId);
+      };
+
+      schedule();
+    }
+
+    return () => timerIds.forEach(timerId => window.clearTimeout(timerId));
+  }, [notify, setTasks, tasks]);
 
   /* ---------------------------- Computer bridge ---------------------------- */
 
@@ -817,7 +907,11 @@ function PlannerWorkspace({
   };
   const deleteTask = (id: string) => {
     const task = tasks.find(item => item.id === id);
-    setTasks(current => current.filter(task => task.id !== id));
+    setTasks(current => current
+      .filter(item => item.id !== id)
+      .map(item => item.parentTaskId === id
+        ? { ...item, parentTaskId: task?.parentTaskId }
+        : item));
     // Removes the task's own linked event and any sessions scheduled for it,
     // but never an ordinary commitment that merely shares the task id.
     setEvents(current => current.filter(event => {
@@ -826,6 +920,66 @@ function PlannerWorkspace({
       return !(isOwnLinkedEvent && !event.sessionOf);
     }));
     notify('Task removed', 'warn');
+  };
+  const duplicateTask = (task: Task) => {
+    const duplicate: Task = {
+      ...task,
+      id: uid('task'),
+      title: `${task.title} (copy)`,
+      completed: false,
+      remainingMinutes: task.durationMinutes,
+      calendarEventId: undefined,
+      reminderAt: undefined,
+    };
+    setTasks(current => [duplicate, ...current]);
+    notify('Task duplicated');
+  };
+  const addSubtask = (task: Task) => {
+    setTaskModal({
+      open: true,
+      parentTaskId: task.id,
+      parentTaskTitle: task.title,
+      prefill: {
+        dueDate: task.dueDate,
+        category: task.category,
+        priority: task.priority,
+        projectId: task.projectId,
+      },
+    });
+  };
+  const saveTaskReminder = async (
+    taskId: string,
+    reminderAt: string,
+  ): Promise<{ ok: true } | { ok: false; error: string }> => {
+    if (!('Notification' in window)) {
+      return { ok: false, error: 'This browser does not support desktop notifications.' };
+    }
+
+    let permission = Notification.permission;
+    if (permission === 'default') {
+      try {
+        permission = await Notification.requestPermission();
+      } catch {
+        return { ok: false, error: 'The browser could not request notification permission.' };
+      }
+    }
+    if (permission !== 'granted') {
+      return { ok: false, error: 'Allow notifications in your browser settings to set a reminder.' };
+    }
+
+    setTasks(current => current.map(task =>
+      task.id === taskId ? { ...task, reminderAt } : task,
+    ));
+    setReminderTask(null);
+    notify('Task reminder set');
+    return { ok: true };
+  };
+  const clearTaskReminder = (taskId: string) => {
+    setTasks(current => current.map(task =>
+      task.id === taskId ? { ...task, reminderAt: undefined } : task,
+    ));
+    setReminderTask(null);
+    notify('Task reminder removed');
   };
   const saveTask = (draft: TaskDraft, id?: string) => {
     const { scheduledStartMinutes, scheduledEndMinutes, ...taskDraft } = draft;
@@ -949,7 +1103,14 @@ function PlannerWorkspace({
       return;
     }
     const linkedTaskId = event?.taskId ?? tasks.find(task => task.calendarEventId === id)?.id;
-    if (linkedTaskId) setTasks(current => current.filter(task => task.id !== linkedTaskId));
+    if (linkedTaskId) {
+      const linkedTask = tasks.find(task => task.id === linkedTaskId);
+      setTasks(current => current
+        .filter(task => task.id !== linkedTaskId)
+        .map(task => task.parentTaskId === linkedTaskId
+          ? { ...task, parentTaskId: linkedTask?.parentTaskId }
+          : task));
+    }
     notify(linkedTaskId ? 'Event and linked task removed' : 'Event removed', 'warn');
   };
   const saveProject = (draft: Omit<Project, 'id'>, id?: string) => {
@@ -1145,8 +1306,31 @@ function PlannerWorkspace({
             </section>
           )}
           <Switch>
-            <Route path="/">{() => <Dashboard tasks={tasks} projects={projects} events={events} onToggle={toggleTask} onAdd={() => setTaskModal({ open: true })} focusMode={focusMode} compactRows={dense} weekStart={weekStart} />}</Route>
-            <Route path="/tasks">{() => <TasksView tasks={tasks} projects={projects} onToggle={toggleTask} onDelete={deleteTask} onEdit={task => setTaskModal({ open: true, task })} onAdd={() => setTaskModal({ open: true })} compactRows={dense} />}</Route>
+            <Route path="/">{() => <Dashboard
+              tasks={tasks}
+              projects={projects}
+              events={events}
+              onToggle={toggleTask}
+              onAdd={() => setTaskModal({ open: true })}
+              onDuplicate={duplicateTask}
+              onAddSubtask={addSubtask}
+              onReminder={setReminderTask}
+              focusMode={focusMode}
+              compactRows={dense}
+              weekStart={weekStart}
+            />}</Route>
+            <Route path="/tasks">{() => <TasksView
+              tasks={tasks}
+              projects={projects}
+              onToggle={toggleTask}
+              onDelete={deleteTask}
+              onEdit={task => setTaskModal({ open: true, task })}
+              onDuplicate={duplicateTask}
+              onAddSubtask={addSubtask}
+              onReminder={setReminderTask}
+              onAdd={() => setTaskModal({ open: true })}
+              compactRows={dense}
+            />}</Route>
             <Route path="/calendar">{() => <CalendarView
               events={events}
               tasks={tasks}
@@ -1173,8 +1357,17 @@ function PlannerWorkspace({
         projects={projects}
         initialDate={taskModal.date}
         initialProjectId={taskModal.projectId}
+        initialParentTaskId={taskModal.parentTaskId}
+        initialParentTaskTitle={taskModal.parentTaskTitle}
+        prefill={taskModal.prefill}
         onClose={() => setTaskModal({ open: false })}
         onSave={saveTask}
+      />}
+      {reminderTask && <TaskReminderModal
+        task={reminderTask}
+        onClose={() => setReminderTask(null)}
+        onSave={reminderAt => saveTaskReminder(reminderTask.id, reminderAt)}
+        onClear={reminderTask.reminderAt ? () => clearTaskReminder(reminderTask.id) : undefined}
       />}
       {eventModal.open && <EventModal event={eventModal.event} hasLinkedTask={Boolean(eventModal.event && (eventModal.event.taskId || tasks.some(task => task.calendarEventId === eventModal.event?.id)))} date={eventModal.date ?? dayKey(today)} minutes={eventModal.minutes ?? 9 * 60} onClose={() => setEventModal({ open: false })} onSave={saveEvent} />}
       {toast && <div role="status" aria-live="polite" className={`fixed bottom-5 left-1/2 z-[70] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-3 text-sm font-semibold shadow-xl animate-pop ${toast.tone === 'warn' ? 'border-tone-danger-border bg-tone-danger-bg text-tone-danger-text' : 'border-tone-success-border bg-tone-success-bg text-tone-success-text'}`} data-testid="status-toast"><CheckCircle2 size={16} className="shrink-0" />{toast.text}</div>}
@@ -1434,7 +1627,19 @@ function PageIntro({ eyebrow, title, description, action }: { eyebrow: string; t
   </div>;
 }
 
-function Dashboard({ tasks, projects, events, onToggle, onAdd, focusMode, compactRows, weekStart }: { tasks: Task[]; projects: Project[]; events: CalendarEvent[]; onToggle: (id: string) => void; onAdd: () => void; focusMode: boolean; compactRows: boolean; weekStart: WeekStart }) {
+function Dashboard({ tasks, projects, events, onToggle, onAdd, onDuplicate, onAddSubtask, onReminder, focusMode, compactRows, weekStart }: {
+  tasks: Task[];
+  projects: Project[];
+  events: CalendarEvent[];
+  onToggle: (id: string) => void;
+  onAdd: () => void;
+  onDuplicate: (task: Task) => void;
+  onAddSubtask: (task: Task) => void;
+  onReminder: (task: Task) => void;
+  focusMode: boolean;
+  compactRows: boolean;
+  weekStart: WeekStart;
+}) {
   const pending = tasks.filter(task => !task.completed);
   const todayKey = dayKey(today);
   const nowMinutes = today.getHours() * 60 + today.getMinutes();
@@ -1474,7 +1679,7 @@ function Dashboard({ tasks, projects, events, onToggle, onAdd, focusMode, compac
             <Link href="/tasks" className="flex items-center gap-1 text-xs font-bold text-tone-danger-text hover:underline" data-testid="link-overdue-all-tasks">View all <ArrowUpRight size={14} /></Link>
           </div>
           <div className="space-y-1">
-            {overdueTasks.map(task => <TaskRow key={task.id} task={task} onToggle={onToggle} compactRows={compactRows} overdue />)}
+            {overdueTasks.map(task => <TaskRow key={task.id} task={task} parentTitle={tasks.find(item => item.id === task.parentTaskId)?.title} onToggle={onToggle} onDuplicate={onDuplicate} onAddSubtask={onAddSubtask} onReminder={onReminder} compactRows={compactRows} overdue />)}
           </div>
         </div>
       </section>
@@ -1483,7 +1688,7 @@ function Dashboard({ tasks, projects, events, onToggle, onAdd, focusMode, compac
       <div className="surface rounded-2xl p-5 sm:p-6">
         <div className="mb-5 flex items-start justify-between"><div><p className="font-mono-custom text-[10px] uppercase tracking-[.14em] text-muted-foreground">{focusMode ? 'A small, honest list' : 'Your upcoming work'}</p><h3 className="mt-1 font-display text-xl font-bold tracking-[-.035em]">{focusMode ? 'Today’s focus' : 'Next up'}</h3></div><Link href="/tasks" className="flex items-center gap-1 text-xs font-bold text-primary hover:underline" data-testid="link-view-all-tasks">View all <ArrowUpRight size={14} /></Link></div>
         <div className="space-y-1">
-          {focus.map(task => <TaskRow key={task.id} task={task} onToggle={onToggle} compactRows={compactRows} reason={rankReason(task, todayKey, projects.find(project => project.id === task.projectId))} />)}
+          {focus.map(task => <TaskRow key={task.id} task={task} parentTitle={tasks.find(item => item.id === task.parentTaskId)?.title} onToggle={onToggle} onDuplicate={onDuplicate} onAddSubtask={onAddSubtask} onReminder={onReminder} compactRows={compactRows} reason={rankReason(task, todayKey, projects.find(project => project.id === task.projectId))} />)}
           {!focus.length && <EmptyState icon={<CheckCircle2 size={22} />} title="Clear runway" text="Nothing urgent is asking for your attention." />}
         </div>
         <button onClick={onAdd} className="mt-4 flex items-center gap-2 rounded-lg px-2 py-2 text-xs font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground" data-testid="button-focus-add"><Plus size={15} /> Add another focus item</button>
@@ -1506,16 +1711,61 @@ function MetricCard({ label, value, detail, icon, accent, testId }: { label: str
   return <div className="surface rounded-2xl p-5 transition-transform hover:-translate-y-0.5" data-testid={testId}><div className="flex items-start justify-between"><span className={`grid h-9 w-9 place-items-center rounded-xl ${colors[accent]}`}>{icon}</span><span className="font-mono-custom text-[10px] text-muted-foreground">This week</span></div><p className="mt-5 text-xs font-semibold text-muted-foreground">{label}</p><div className="mt-1 flex items-end justify-between"><span className="font-display text-3xl font-bold tracking-[-.05em]">{value}</span><span className="mb-1 text-[10px] text-muted-foreground">{detail}</span></div></div>;
 }
 
-function TaskRow({ task, onToggle, onDelete, onEdit, compactRows = false, overdue = false, reason }: { task: Task; onToggle: (id: string) => void; onDelete?: (id: string) => void; onEdit?: (task: Task) => void; compactRows?: boolean; overdue?: boolean; reason?: string }) {
+function TaskRow({ task, parentTitle, onToggle, onDelete, onEdit, onDuplicate, onAddSubtask, onReminder, compactRows = false, overdue = false, reason }: {
+  task: Task;
+  parentTitle?: string;
+  onToggle: (id: string) => void;
+  onDelete?: (id: string) => void;
+  onEdit?: (task: Task) => void;
+  onDuplicate?: (task: Task) => void;
+  onAddSubtask?: (task: Task) => void;
+  onReminder?: (task: Task) => void;
+  compactRows?: boolean;
+  overdue?: boolean;
+  reason?: string;
+}) {
+  const hasActions = onDelete || onEdit || onDuplicate || onAddSubtask || onReminder;
   return <div className={`group flex items-center gap-3 rounded-xl px-2 ${compactRows ? 'py-1.5' : 'py-3'} transition-colors hover:bg-secondary/70 ${task.completed ? 'opacity-55' : ''}`} data-testid={`row-task-${task.id}`}>
     <button onClick={() => onToggle(task.id)} className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition-all ${task.completed ? 'border-primary bg-primary text-primary-foreground' : 'border-tone-success-border text-transparent hover:border-primary'}`} data-testid={`button-toggle-task-${task.id}`} aria-label={task.completed ? 'Reopen task' : 'Complete task'}>{task.completed && <Check size={12} strokeWidth={3} />}</button>
-    <div className="min-w-0 flex-1"><p className={`truncate text-xs font-semibold ${task.completed ? 'line-through' : ''}`}>{task.title}</p><div className="mt-1 flex flex-wrap items-center gap-2"><span className="rounded bg-secondary px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground">{task.category}</span>{overdue && !task.completed && <span className="rounded bg-tone-coral-bg px-1.5 py-0.5 text-[9px] font-bold text-tone-danger-text">Overdue</span>}{reason && !task.completed && !overdue && <span className="rounded bg-tone-success-bg px-1.5 py-0.5 text-[9px] font-bold text-tone-success-text" data-testid={`text-rank-reason-${task.id}`}>{reason}</span>}<span className={`font-mono-custom text-[9px] ${task.priority === 'high' ? 'text-tone-danger-solid' : task.priority === 'medium' ? 'text-tone-warn-text' : 'text-muted-foreground'}`}>{task.priority} priority</span></div></div>
+    <div className="min-w-0 flex-1">
+      <p className={`truncate text-xs font-semibold ${task.completed ? 'line-through' : ''}`}>{task.title}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <span className="rounded bg-secondary px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground">{task.category}</span>
+        {task.parentTaskId && <span className="rounded bg-secondary px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground">{parentTitle ? `Subtask of ${parentTitle}` : 'Subtask'}</span>}
+        {task.reminderAt && <span className="rounded bg-tone-warn-bg px-1.5 py-0.5 text-[9px] font-semibold text-tone-warn-text">Reminder set</span>}
+        {overdue && !task.completed && <span className="rounded bg-tone-coral-bg px-1.5 py-0.5 text-[9px] font-bold text-tone-danger-text">Overdue</span>}
+        {reason && !task.completed && !overdue && <span className="rounded bg-tone-success-bg px-1.5 py-0.5 text-[9px] font-bold text-tone-success-text" data-testid={`text-rank-reason-${task.id}`}>{reason}</span>}
+        <span className={`font-mono-custom text-[9px] ${task.priority === 'high' ? 'text-tone-danger-solid' : task.priority === 'medium' ? 'text-tone-warn-text' : 'text-muted-foreground'}`}>{task.priority} priority</span>
+      </div>
+    </div>
     <span className={`hidden shrink-0 font-mono-custom text-[10px] sm:block ${overdue && !task.completed ? 'font-bold text-tone-danger-text' : 'text-muted-foreground'}`}>{formatShortDate(task.dueDate)}</span>
-    {(onDelete || onEdit) && <div className="flex gap-1 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 focus-within:opacity-100"><button onClick={() => onEdit?.(task)} aria-label={`Edit ${task.title}`} title="Edit task" className="rounded-md p-1.5 text-muted-foreground hover:bg-card hover:text-foreground" data-testid={`button-edit-task-${task.id}`}><Pencil size={13} /></button><button onClick={() => onDelete?.(task.id)} aria-label={`Delete ${task.title}`} title="Delete task" className="rounded-md p-1.5 text-muted-foreground hover:bg-tone-danger-bg hover:text-destructive" data-testid={`button-delete-task-${task.id}`}><Trash2 size={13} /></button></div>}
+    {hasActions && <details className="relative shrink-0">
+      <summary aria-label={`Options for ${task.title}`} title="Task options" className="grid h-8 w-8 cursor-pointer list-none place-items-center rounded-md text-muted-foreground hover:bg-card hover:text-foreground [&::-webkit-details-marker]:hidden" data-testid={`button-task-options-${task.id}`}>
+        <MoreHorizontal size={16} />
+      </summary>
+      <div role="menu" className="absolute right-0 top-full z-30 mt-1 min-w-40 rounded-xl border border-border bg-card p-1 shadow-xl">
+        {onEdit && <button type="button" role="menuitem" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onEdit(task); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-secondary" data-testid={`button-edit-task-${task.id}`}><Pencil size={13} />Edit task</button>}
+        {onDuplicate && <button type="button" role="menuitem" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onDuplicate(task); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-secondary" data-testid={`button-duplicate-task-${task.id}`}><Copy size={13} />Duplicate</button>}
+        {onAddSubtask && <button type="button" role="menuitem" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onAddSubtask(task); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-secondary" data-testid={`button-add-subtask-${task.id}`}><ListPlus size={13} />Create subtask</button>}
+        {onReminder && <button type="button" role="menuitem" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onReminder(task); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-secondary" data-testid={`button-task-reminder-${task.id}`}><AlarmClock size={13} />{task.reminderAt ? 'Edit reminder' : 'Add reminder'}</button>}
+        {onDelete && <button type="button" role="menuitem" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onDelete(task.id); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-tone-danger-text hover:bg-tone-danger-bg" data-testid={`button-delete-task-${task.id}`}><Trash2 size={13} />Delete task</button>}
+      </div>
+    </details>}
   </div>;
 }
 
-function TasksView({ tasks, onToggle, onDelete, onEdit, onAdd, compactRows, projects = [] }: { tasks: Task[]; onToggle: (id: string) => void; onDelete: (id: string) => void; onEdit: (task: Task) => void; onAdd: () => void; compactRows: boolean; projects?: Project[] }) {
+function TasksView({ tasks, onToggle, onDelete, onEdit, onDuplicate, onAddSubtask, onReminder, onAdd, compactRows, projects = [] }: {
+  tasks: Task[];
+  onToggle: (id: string) => void;
+  onDelete: (id: string) => void;
+  onEdit: (task: Task) => void;
+  onDuplicate: (task: Task) => void;
+  onAddSubtask: (task: Task) => void;
+  onReminder: (task: Task) => void;
+  onAdd: () => void;
+  compactRows: boolean;
+  projects?: Project[];
+}) {
   const [filter, setFilter] = useState<'all' | 'open' | 'completed'>('all');
   const [priority, setPriority] = useState<'all' | Priority>('all');
   const todayKey = dayKey(today);
@@ -1530,7 +1780,7 @@ function TasksView({ tasks, onToggle, onDelete, onEdit, onAdd, compactRows, proj
       : [...openRanked, ...completed];
   const visible = ordered.filter(task => priority === 'all' || task.priority === priority);
   return <div className="animate-in"><PageIntro eyebrow="Task manager" title="Everything in its place." description="A flexible list for the things you want out of your head and into the week." action={<button onClick={onAdd} className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition-transform hover:-translate-y-0.5" data-testid="button-task-add"><Plus size={17} />New task</button>} />
-    <div className="surface overflow-hidden rounded-2xl"><div className="flex flex-col justify-between gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:px-6"><div className="flex items-center gap-1 rounded-xl bg-secondary p-1">{(['all', 'open', 'completed'] as const).map(option => <button key={option} onClick={() => setFilter(option)} className={`rounded-lg px-3 py-2 text-xs font-bold capitalize transition-colors ${filter === option ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`} data-testid={`button-filter-${option}`}>{option}{option === 'open' && <span className="ml-1.5 font-mono-custom text-[10px] text-primary">{tasks.filter(task => !task.completed).length}</span>}</button>)}</div><div className="flex items-center gap-2"><SlidersHorizontal size={15} className="text-muted-foreground" /><select value={priority} onChange={event => setPriority(event.target.value as typeof priority)} className="rounded-lg border border-border bg-card px-2.5 py-2 text-xs font-semibold outline-none" data-testid="select-task-priority"><option value="all">All priorities</option><option value="high">High priority</option><option value="medium">Medium priority</option><option value="low">Low priority</option></select><button type="button" onClick={() => { setFilter('all'); setPriority('all'); }} disabled={filter === 'all' && priority === 'all'} aria-label="Reset task filters" title="Reset task filters" className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-secondary disabled:opacity-40" data-testid="button-task-filter"><Filter size={15} /></button></div></div><div className="p-3 sm:p-5">{visible.length ? visible.map(task => <TaskRow key={task.id} task={task} onToggle={onToggle} onDelete={onDelete} onEdit={onEdit} compactRows={compactRows} />) : <EmptyState icon={<ListTodo size={22} />} title="Nothing here yet" text="Try another view or add a fresh task." action={onAdd} />}</div><div className="flex items-center justify-between border-t border-border bg-secondary/45 px-5 py-3 text-[10px] text-muted-foreground"><span>{visible.length} {visible.length === 1 ? 'task' : 'tasks'} showing</span><span className="font-mono-custom">{tasks.filter(task => task.completed).length}/{tasks.length} complete</span></div></div>
+    <div className="surface overflow-hidden rounded-2xl"><div className="flex flex-col justify-between gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:px-6"><div className="flex items-center gap-1 rounded-xl bg-secondary p-1">{(['all', 'open', 'completed'] as const).map(option => <button key={option} onClick={() => setFilter(option)} className={`rounded-lg px-3 py-2 text-xs font-bold capitalize transition-colors ${filter === option ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`} data-testid={`button-filter-${option}`}>{option}{option === 'open' && <span className="ml-1.5 font-mono-custom text-[10px] text-primary">{tasks.filter(task => !task.completed).length}</span>}</button>)}</div><div className="flex items-center gap-2"><SlidersHorizontal size={15} className="text-muted-foreground" /><select value={priority} onChange={event => setPriority(event.target.value as typeof priority)} className="rounded-lg border border-border bg-card px-2.5 py-2 text-xs font-semibold outline-none" data-testid="select-task-priority"><option value="all">All priorities</option><option value="high">High priority</option><option value="medium">Medium priority</option><option value="low">Low priority</option></select><button type="button" onClick={() => { setFilter('all'); setPriority('all'); }} disabled={filter === 'all' && priority === 'all'} aria-label="Reset task filters" title="Reset task filters" className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-secondary disabled:opacity-40" data-testid="button-task-filter"><Filter size={15} /></button></div></div><div className="p-3 sm:p-5">{visible.length ? visible.map(task => <TaskRow key={task.id} task={task} parentTitle={tasks.find(item => item.id === task.parentTaskId)?.title} onToggle={onToggle} onDelete={onDelete} onEdit={onEdit} onDuplicate={onDuplicate} onAddSubtask={onAddSubtask} onReminder={onReminder} compactRows={compactRows} />) : <EmptyState icon={<ListTodo size={22} />} title="Nothing here yet" text="Try another view or add a fresh task." action={onAdd} />}</div><div className="flex items-center justify-between border-t border-border bg-secondary/45 px-5 py-3 text-[10px] text-muted-foreground"><span>{visible.length} {visible.length === 1 ? 'task' : 'tasks'} showing</span><span className="font-mono-custom">{tasks.filter(task => task.completed).length}/{tasks.length} complete</span></div></div>
   </div>;
 }
 
@@ -1884,20 +2134,23 @@ function SettingToggle({ label, description, value, onChange, testId }: { label:
   return <div className="flex items-center justify-between gap-4 py-4"><div><p className="text-sm font-bold">{label}</p><p className="mt-1 text-xs text-muted-foreground">{description}</p></div><button type="button" role="switch" aria-checked={value} aria-label={label} onClick={onChange} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 ${value ? 'bg-primary' : 'bg-secondary'}`} data-testid={testId}><span aria-hidden="true" className={`absolute left-1 top-1 h-4 w-4 rounded-full bg-card shadow-sm transition-transform ${value ? 'translate-x-5' : 'translate-x-0'}`} /></button></div>;
 }
 
-function TaskModal({ task, scheduledEvent, projects, initialDate, initialProjectId, onClose, onSave }: {
+function TaskModal({ task, scheduledEvent, projects, initialDate, initialProjectId, initialParentTaskId, initialParentTaskTitle, prefill, onClose, onSave }: {
   task?: Task;
   scheduledEvent?: CalendarEvent;
   projects: Project[];
   initialDate?: string;
   initialProjectId?: string;
+  initialParentTaskId?: string;
+  initialParentTaskTitle?: string;
+  prefill?: Partial<Task>;
   onClose: () => void;
   onSave: (draft: TaskDraft, id?: string) => void;
 }) {
-  const [title, setTitle] = useState(task?.title ?? '');
-  const [date, setDate] = useState(task?.dueDate ?? initialDate ?? dayKey(today));
-  const [category, setCategory] = useState(task?.category ?? 'Personal');
-  const [priority, setPriority] = useState<Priority>(task?.priority ?? 'medium');
-  const [projectId, setProjectId] = useState(task?.projectId ?? initialProjectId ?? '');
+  const [title, setTitle] = useState(task?.title ?? prefill?.title ?? '');
+  const [date, setDate] = useState(task?.dueDate ?? prefill?.dueDate ?? initialDate ?? dayKey(today));
+  const [category, setCategory] = useState(task?.category ?? prefill?.category ?? 'Personal');
+  const [priority, setPriority] = useState<Priority>(task?.priority ?? prefill?.priority ?? 'medium');
+  const [projectId, setProjectId] = useState(task?.projectId ?? prefill?.projectId ?? initialProjectId ?? '');
   const [duration, setDuration] = useState(task?.durationMinutes?.toString() ?? '');
   const [earliestStart, setEarliestStart] = useState(task?.earliestStart ?? '');
   const [splittable, setSplittable] = useState(task?.splittable ?? false);
@@ -1942,6 +2195,7 @@ function TaskModal({ task, scheduledEvent, projects, initialDate, initialProject
       category,
       priority,
       projectId: projectId || undefined,
+      parentTaskId: task?.parentTaskId ?? initialParentTaskId,
       durationMinutes,
       remainingMinutes: durationMinutes,
       earliestStart: earliestStart || undefined,
@@ -1950,8 +2204,9 @@ function TaskModal({ task, scheduledEvent, projects, initialDate, initialProject
       scheduledEndMinutes,
     }, task?.id);
   };
-  return <ModalShell title={task ? 'Edit task' : 'Add a task'} onClose={onClose}>
+  return <ModalShell title={task ? 'Edit task' : initialParentTaskId ? 'Create a subtask' : 'Add a task'} onClose={onClose}>
     <form onSubmit={submit} className="space-y-4">
+      {initialParentTaskId && <p className="rounded-xl bg-secondary/60 p-3 text-xs text-muted-foreground">This will be a subtask under {initialParentTaskTitle ?? 'the selected task'}.</p>}
       <label className="block">
         <span className="mb-1.5 block text-xs font-bold">What needs doing?</span>
         <input autoFocus value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Outline the first chapter" className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" data-testid="input-task-title" />
@@ -2036,6 +2291,71 @@ function TaskModal({ task, scheduledEvent, projects, initialDate, initialProject
     </form>
   </ModalShell>;
 }
+
+function TaskReminderModal({ task, onClose, onSave, onClear }: {
+  task: Task;
+  onClose: () => void;
+  onSave: (reminderAt: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  onClear?: () => void;
+}) {
+  const [reminderLocal, setReminderLocal] = useState(() => {
+    const date = task.reminderAt ? new Date(task.reminderAt) : new Date(Date.now() + 60 * 60 * 1000);
+    return toDateTimeLocal(date);
+  });
+  const [problem, setProblem] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const timestamp = new Date(reminderLocal).getTime();
+    if (!reminderLocal || !Number.isFinite(timestamp)) {
+      setProblem('Choose a valid date and time.');
+      return;
+    }
+    if (timestamp <= Date.now()) {
+      setProblem('Choose a reminder time in the future.');
+      return;
+    }
+
+    setSaving(true);
+    const result = await onSave(new Date(timestamp).toISOString());
+    setSaving(false);
+    if (!result.ok) setProblem(result.error);
+  };
+
+  return <ModalShell title={`Reminder for ${task.title}`} onClose={onClose}>
+    <form onSubmit={submit} className="space-y-4">
+      <label className="block">
+        <span className="mb-1.5 block text-xs font-bold">Notify me at</span>
+        <input
+          type="datetime-local"
+          value={reminderLocal}
+          onChange={event => setReminderLocal(event.target.value)}
+          className="h-11 w-full rounded-xl border border-border bg-background px-3 text-xs outline-none focus:border-primary"
+          data-testid="input-task-reminder"
+        />
+      </label>
+      <p className="rounded-xl bg-tone-warn-bg p-3 text-[11px] leading-relaxed text-tone-warn-text">
+        Reminders notify only while Productivio is open in this browser. Keep this page open until the reminder time and allow browser notifications.
+      </p>
+      {problem && <p role="alert" className="text-[11px] font-semibold text-tone-danger-text" data-testid="task-reminder-problem">{problem}</p>}
+      <div className="flex justify-between gap-2 border-t border-border pt-4">
+        {onClear
+          ? <button type="button" onClick={onClear} className="rounded-lg px-3 py-2 text-xs font-bold text-tone-danger-text hover:bg-tone-danger-bg" data-testid="button-clear-task-reminder">Remove reminder</button>
+          : <span />}
+        <div className="flex gap-2">
+          <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-xs font-bold text-muted-foreground hover:bg-secondary" data-testid="button-cancel-reminder">Cancel</button>
+          <button type="submit" disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-50" data-testid="button-save-reminder">
+            {saving ? 'Saving…' : 'Set reminder'}
+          </button>
+        </div>
+      </div>
+    </form>
+  </ModalShell>;
+}
+
+const toDateTimeLocal = (date: Date): string =>
+  new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 function EventModal({ event: existing, hasLinkedTask, date, minutes, onClose, onSave }: {
   event?: CalendarEvent;
