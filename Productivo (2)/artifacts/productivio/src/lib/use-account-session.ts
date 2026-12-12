@@ -1,4 +1,4 @@
-import { useClerk, useUser } from '@clerk/react';
+import { useAuth, useClerk, useUser } from '@clerk/react';
 import { isClerkConfigured } from './auth-config';
 
 type AccountUser = {
@@ -14,6 +14,7 @@ export type AccountSession = {
   isSignedIn: boolean;
   user: AccountUser | null;
   signOut: (options?: { redirectUrl?: string }) => Promise<void>;
+  getToken: () => Promise<string | null>;
 };
 
 /**
@@ -24,6 +25,7 @@ export type AccountSession = {
  * instead lets the workspace fall back to guest mode instead of failing.
  */
 function useClerkSession(): AccountSession {
+  const { getToken } = useAuth();
   const { isLoaded, isSignedIn, user } = useUser();
   const { signOut } = useClerk();
   return {
@@ -31,6 +33,7 @@ function useClerkSession(): AccountSession {
     isSignedIn: Boolean(isSignedIn),
     user: (user as AccountUser | null) ?? null,
     signOut: signOut as AccountSession['signOut'],
+    getToken,
   };
 }
 
@@ -39,6 +42,7 @@ const offlineSession: AccountSession = {
   isSignedIn: false,
   user: null,
   signOut: async () => {},
+  getToken: async () => null,
 };
 
 function useOfflineSession(): AccountSession {

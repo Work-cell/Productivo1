@@ -15,7 +15,8 @@ import StudentLandingPage from '@/components/auth/StudentLandingPage';
 import StudentWorkspaceGate from '@/components/auth/StudentWorkspaceGate';
 import AppearanceSettings from '@/components/settings/AppearanceSettings';
 import { useTheme } from '@/lib/theme-provider';
-import { useServerPlannerSync } from '@/lib/use-server-planner-sync';
+import { useServerPlannerSync, type PlannerSyncStatus } from '@/lib/use-server-planner-sync';
+import { useDesktopUpdater, type DesktopUpdater } from '@/lib/use-desktop-updater';
 import { rankReason, rankTasks, splitByOverdue } from '@/lib/task-priority';
 import { ComputerPanel } from '@/components/computer/ComputerPanel';
 import { applyProposal, undoOperation, verifyApplied, type Proposal, type UndoRecord } from '@/lib/computer/execution/executor';
@@ -542,12 +543,14 @@ function PlannerWorkspace({
     retryStorageSave,
     removeLocalPlanner,
   } = usePlannerStorage(userId);
-  const { isLoaded: accountLoaded, isSignedIn, user } = useAccountSession();
-  useServerPlannerSync({
+  const { isLoaded: accountLoaded, isSignedIn, user, getToken } = useAccountSession();
+  const desktopUpdater = useDesktopUpdater();
+  const { status: plannerSyncStatus, retry: retryPlannerSync } = useServerPlannerSync({
     userId,
     enabled: !guestMode,
     planner,
     replacePlanner,
+    getToken,
   });
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [downloadFailed, setDownloadFailed] = useState(false);
@@ -1223,6 +1226,31 @@ function PlannerWorkspace({
               </div>
             </section>
           )}
+          {!guestMode && (plannerSyncStatus === 'syncing' || plannerSyncStatus === 'error') && (
+            <section
+              role="status"
+              aria-live="polite"
+              className={`mb-6 rounded-xl border p-4 text-sm ${
+                plannerSyncStatus === 'error'
+                  ? 'border-tone-warn-border-strong bg-tone-warn-bg-soft text-tone-warn-text-strong'
+                  : 'border-border bg-card text-muted-foreground'
+              }`}
+              data-testid="planner-sync-status"
+            >
+              {plannerSyncStatus === 'error' ? (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <span>Planner sync is unavailable. Your changes remain saved on this device.</span>
+                  <button
+                    type="button"
+                    onClick={() => void retryPlannerSync()}
+                    className="rounded-lg border border-current px-3 py-1.5 text-xs font-bold hover:bg-card/60"
+                  >
+                    Retry sync
+                  </button>
+                </div>
+              ) : 'Syncing your planner with your account…'}
+            </section>
+          )}
           {palette === 'winter' && (
             <Suspense fallback={null}>
               <WinterWorldFeature
@@ -1341,7 +1369,7 @@ function PlannerWorkspace({
               weekStart={weekStart}
             />}</Route>
             <Route path="/projects">{() => <ProjectsView projects={projects} tasks={tasks} onSave={saveProject} onDelete={deleteProject} onAddTask={projectId => setTaskModal({ open: true, projectId })} />}</Route>
-            <Route path="/settings">{() => <SettingsView accountName={accountName} accountEmail={accountEmail} accountImageUrl={accountImageUrl} isSignedIn={Boolean(isSignedIn)} guestMode={guestMode} focusMode={focusMode} setFocusMode={setFocusMode} compactRows={dense} setCompactRows={setDense} weekStart={weekStart} setWeekStart={setWeekStart} onDownload={downloadPlannerCopy} downloadFailed={downloadFailed} onImport={replacePlannerData} onRemoveLocalPlanner={handleRemoveLocalPlanner} />}</Route>
+            <Route path="/settings">{() => <SettingsView accountName={accountName} accountEmail={accountEmail} accountImageUrl={accountImageUrl} isSignedIn={Boolean(isSignedIn)} guestMode={guestMode} plannerSyncStatus={plannerSyncStatus} onRetrySync={retryPlannerSync} desktopUpdater={desktopUpdater} focusMode={focusMode} setFocusMode={setFocusMode} compactRows={dense} setCompactRows={setDense} weekStart={weekStart} setWeekStart={setWeekStart} onDownload={downloadPlannerCopy} downloadFailed={downloadFailed} onImport={replacePlannerData} onRemoveLocalPlanner={handleRemoveLocalPlanner} />}</Route>
             <Route>{() => <NotFoundView />}</Route>
           </Switch>
         </>
@@ -2047,12 +2075,55 @@ function ProjectsView({ projects, tasks, onSave, onDelete, onAddTask }: {
   </div>;
 }
 
-function SettingsView({ accountName, accountEmail, accountImageUrl, isSignedIn, guestMode, focusMode, setFocusMode, compactRows, setCompactRows, weekStart, setWeekStart, onDownload, downloadFailed, onImport, onRemoveLocalPlanner }: {
+function DesktopUpdateBanner({ updater }: { updater: DesktopUpdater }) {
+  const { status } = updater;
+  if (!updater.supported || !['available', 'downloading', 'downloaded', 'error'].includes(status.state)) {
+    return null;
+  }
+
+  return (
+    <section
+      role="status"
+      aria-live="polite"
+      className="mb-6 flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
+      data-testid="desktop-update-banner"
+    >
+      <span>
+        {status.state === 'available'
+          ? `Productivio ${status.version} is available and downloading.`
+          : status.state === 'downloading'
+            ? `Downloading Productivio update: ${status.percent ?? 0}%.`
+            : status.state === 'downloaded'
+              ? `Productivio ${status.version} is ready. Restart to install the update.`
+              : 'Productivio could not check for updates.'}
+      </span>
+      {status.state === 'downloaded' ? (
+        <button type="button" onClick={updater.installUpdate} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:opacity-90">
+          Restart to update
+        </button>
+      ) : status.state === 'error' ? (
+        <button type="button" onClick={() => void updater.checkForUpdates()} className="rounded-lg border border-current px-3 py-1.5 text-xs font-bold hover:bg-card/60">
+          Retry
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
+function DesktopUpdateBannerRoot() {
+  const updater = useDesktopUpdater();
+  return <DesktopUpdateBanner updater={updater} />;
+}
+
+function SettingsView({ accountName, accountEmail, accountImageUrl, isSignedIn, guestMode, plannerSyncStatus, onRetrySync, desktopUpdater, focusMode, setFocusMode, compactRows, setCompactRows, weekStart, setWeekStart, onDownload, downloadFailed, onImport, onRemoveLocalPlanner }: {
   accountName: string;
   accountEmail: string;
   accountImageUrl?: string;
   isSignedIn: boolean;
   guestMode: boolean;
+  plannerSyncStatus: PlannerSyncStatus;
+  onRetrySync: () => Promise<void>;
+  desktopUpdater: DesktopUpdater;
   focusMode: boolean;
   setFocusMode: (value: boolean) => void;
   compactRows: boolean;
@@ -2103,13 +2174,83 @@ function SettingsView({ accountName, accountEmail, accountImageUrl, isSignedIn, 
      <SettingsSection icon={<UserRound size={18} />} title="Profile" note="Your signed-in student account"><div className="flex items-center gap-4"><AccountAvatar name={accountName} imageUrl={accountImageUrl} size="h-14 w-14 text-base" /><div className="min-w-0"><p className="text-sm font-bold">{accountName}</p><p className="text-xs text-muted-foreground">{accountEmail || (isSignedIn ? 'No email address on this account' : 'Sign in to view your account details')}</p></div></div></SettingsSection>
     <AppearanceSettings />
     <SettingsSection icon={<SlidersHorizontal size={18} />} title="Workspace defaults" note="Small details that shape your day"><SettingToggle label="Focus mode" description="Keep the dashboard list centered on urgent and high-priority tasks." value={focusMode} onChange={() => setFocusMode(!focusMode)} testId="toggle-focus-mode" /><SettingToggle label="Compact task rows" description="Fit more of your list on screen." value={compactRows} onChange={() => setCompactRows(!compactRows)} testId="toggle-dense-layout" /><div className="flex items-center justify-between border-t border-border py-4"><div><p className="text-sm font-bold">Week starts on</p><p className="mt-1 text-xs text-muted-foreground">Used by your calendar and weekly task summary.</p></div><select value={weekStart} onChange={event => setWeekStart(event.target.value as WeekStart)} className="rounded-lg border border-border bg-card px-3 py-2 text-xs font-bold outline-none" data-testid="select-week-start"><option value="monday">Monday</option><option value="sunday">Sunday</option></select></div></SettingsSection>
+     {desktopUpdater.supported && (
+       <SettingsSection icon={<Download size={18} />} title="App updates" note={`Windows app version ${desktopUpdater.version}`}>
+         <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+           <p className="text-sm text-muted-foreground" aria-live="polite">
+             {desktopUpdater.status.state === 'checking'
+               ? 'Checking for updates…'
+               : desktopUpdater.status.state === 'current'
+                 ? 'Productivio is up to date.'
+                 : desktopUpdater.status.state === 'available'
+                   ? `Version ${desktopUpdater.status.version} is available. Downloading in the background…`
+                   : desktopUpdater.status.state === 'downloading'
+                     ? `Downloading update: ${desktopUpdater.status.percent ?? 0}%`
+                     : desktopUpdater.status.state === 'downloaded'
+                       ? `Version ${desktopUpdater.status.version} is ready to install.`
+                       : desktopUpdater.status.state === 'error'
+                         ? 'Update check failed. Check your connection and try again.'
+                         : 'Productivio checks for updates automatically.'}
+           </p>
+           <div className="flex shrink-0 gap-2">
+             {desktopUpdater.status.state === 'downloaded' ? (
+               <button type="button" onClick={desktopUpdater.installUpdate} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground hover:opacity-90">
+                 Restart to update
+               </button>
+             ) : (
+               <button
+                 type="button"
+                 onClick={() => void desktopUpdater.checkForUpdates()}
+                 disabled={desktopUpdater.status.state === 'checking' || desktopUpdater.status.state === 'downloading'}
+                 className="rounded-lg border border-border px-3 py-2 text-xs font-bold hover:bg-secondary disabled:opacity-50"
+               >
+                 Check for updates
+               </button>
+             )}
+           </div>
+         </div>
+       </SettingsSection>
+     )}
      <SettingsSection icon={<ShieldCheck size={18} />} title="Your data" note="Private, portable, and in your control">
        <div className="space-y-4 py-2">
-         <div className="flex items-start gap-3 rounded-2xl border border-tone-success-border/70 bg-tone-success-bg/70 p-4 sm:p-5">
+         <div className={`flex items-start gap-3 rounded-2xl border p-4 sm:p-5 ${
+           guestMode || plannerSyncStatus === 'error'
+             ? 'border-tone-warn-border-strong bg-tone-warn-bg-soft'
+             : 'border-tone-success-border/70 bg-tone-success-bg/70'
+         }`}>
            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-card/80 text-tone-success-text"><LockKeyhole size={17} /></span>
            <div>
-             <p className="text-sm font-bold text-tone-success-text-strong">Stored on this device</p>
-             <p className="mt-1 text-xs leading-relaxed text-tone-success-text">Your planner is saved in this browser only. It is not backed up or synced, and clearing this browser’s site data removes it.</p>
+             <p className="text-sm font-bold">
+               {guestMode
+                 ? 'Stored on this device'
+                 : plannerSyncStatus === 'synced'
+                   ? 'Synced to your account'
+                   : plannerSyncStatus === 'syncing'
+                     ? 'Syncing your planner'
+                     : plannerSyncStatus === 'error'
+                       ? 'Account sync unavailable'
+                       : 'Stored on this device'}
+             </p>
+             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+               {guestMode
+                 ? 'Your planner is saved in this browser only. It is not backed up or synced, and clearing this browser’s site data removes it.'
+                 : plannerSyncStatus === 'synced'
+                   ? 'Your planner is saved on this device and synced to your signed-in account.'
+                   : plannerSyncStatus === 'syncing'
+                     ? 'Your device is connecting to your account planner.'
+                     : plannerSyncStatus === 'error'
+                       ? 'Your planner remains saved on this device, but account sync could not be completed. Check your connection and try again later.'
+                       : 'Your planner is saved on this device.'}
+             </p>
+             {!guestMode && plannerSyncStatus === 'error' && (
+               <button
+                       type="button"
+                       onClick={() => void onRetrySync()}
+                       className="mt-3 w-fit rounded-lg border border-tone-warn-border-strong px-3 py-1.5 text-xs font-bold text-tone-warn-text-strong hover:bg-card/60"
+               >
+                       Retry account sync
+               </button>
+             )}
            </div>
          </div>
 
@@ -2659,18 +2800,21 @@ function StudentWorkspaceRoute({ publicLanding = false }: { publicLanding?: bool
 
 function App() {
   return (
-    <Switch>
-      <Route path="/sign-in/*?" component={SignInPage} />
-      <Route path="/sign-up/*?" component={SignUpPage} />
-      <Route path="/sign-up-complete" component={SignUpCompleteRoute} />
-      <Route path="/" component={() => <StudentWorkspaceRoute publicLanding />} />
-      <Route path="/tasks" component={() => <StudentWorkspaceRoute />} />
-      <Route path="/calendar" component={() => <StudentWorkspaceRoute />} />
-      <Route path="/projects" component={() => <StudentWorkspaceRoute />} />
-      <Route path="/settings" component={() => <StudentWorkspaceRoute />} />
-      <Route path="/download" component={() => <Redirect to="/settings" />} />
-      <Route component={NotFoundView} />
-    </Switch>
+    <>
+      <DesktopUpdateBannerRoot />
+      <Switch>
+        <Route path="/sign-in/*?" component={SignInPage} />
+        <Route path="/sign-up/*?" component={SignUpPage} />
+        <Route path="/sign-up-complete" component={SignUpCompleteRoute} />
+        <Route path="/" component={() => <StudentWorkspaceRoute publicLanding />} />
+        <Route path="/tasks" component={() => <StudentWorkspaceRoute />} />
+        <Route path="/calendar" component={() => <StudentWorkspaceRoute />} />
+        <Route path="/projects" component={() => <StudentWorkspaceRoute />} />
+        <Route path="/settings" component={() => <StudentWorkspaceRoute />} />
+        <Route path="/download" component={() => <Redirect to="/settings" />} />
+        <Route component={NotFoundView} />
+      </Switch>
+    </>
   );
 }
 

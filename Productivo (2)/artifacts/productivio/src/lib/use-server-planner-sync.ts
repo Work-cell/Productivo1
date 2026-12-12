@@ -1,6 +1,12 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BASE_URL } from '@/lib/api-base';
 import type { PlannerData } from '@/lib/planner-types';
+
+export type PlannerSyncStatus = 'disabled' | 'syncing' | 'synced' | 'error';
+export type PlannerSyncResult = {
+  status: PlannerSyncStatus;
+  retry: () => Promise<void>;
+};
 
 type ServerPlannerResponse = {
   exists: boolean;
@@ -28,58 +34,90 @@ export function useServerPlannerSync({
   enabled,
   planner,
   replacePlanner,
+  getToken,
   onSynced,
 }: {
   userId: string;
   enabled: boolean;
   planner: PlannerData;
   replacePlanner: (data: PlannerData) => void;
+  getToken: () => Promise<string | null>;
   onSynced?: () => void;
-}) {
+}): PlannerSyncResult {
   const readyRef = useRef(false);
   const skipPushRef = useRef(false);
   const revisionRef = useRef(0);
   const plannerRef = useRef(planner);
+  const getTokenRef = useRef(getToken);
+  const replacePlannerRef = useRef(replacePlanner);
+  const onSyncedRef = useRef(onSynced);
+  const [status, setStatus] = useState<PlannerSyncStatus>(enabled ? 'syncing' : 'disabled');
   plannerRef.current = planner;
+  getTokenRef.current = getToken;
+  replacePlannerRef.current = replacePlanner;
+  onSyncedRef.current = onSynced;
+
+  const authHeaders = useCallback(async (json = false) => {
+    const token = await getTokenRef.current();
+    if (!token) throw new Error('Clerk did not provide an API session token.');
+    return {
+      Authorization: `Bearer ${token}`,
+      ...(json ? { 'Content-Type': 'application/json' } : {}),
+    };
+  }, []);
 
   const applyServerCopy = useCallback(
     (next: PlannerData) => {
       skipPushRef.current = true;
-      replacePlanner(next);
-      onSynced?.();
+      replacePlannerRef.current(next);
+      onSyncedRef.current?.();
     },
-    [onSynced, replacePlanner],
+    [],
   );
 
   const adoptOrSeed = useCallback(async () => {
     if (!enabled) return;
+    readyRef.current = false;
+    setStatus('syncing');
     try {
-      const response = await fetch(`${BASE_URL}/api/planner`, { credentials: 'include' });
-      if (!response.ok) return;
+      const response = await fetch(`${BASE_URL}/api/planner`, {
+        headers: await authHeaders(),
+        credentials: 'omit',
+      });
+      if (!response.ok) throw new Error(`Planner sync request failed (${response.status}).`);
       const body = await response.json() as ServerPlannerResponse;
       revisionRef.current = body.revision;
 
-      if (!body.exists) {
-        await fetch(`${BASE_URL}/api/planner`, {
+      if (body.exists && isEmptyPlanner(plannerRef.current)) {
+        applyServerCopy(body.planner);
+      } else {
+        const saveResponse = await fetch(`${BASE_URL}/api/planner`, {
           method: 'PUT',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'omit',
+          headers: await authHeaders(true),
           body: JSON.stringify({ planner: plannerRef.current }),
         });
-      } else if (isEmptyPlanner(plannerRef.current)) {
-        applyServerCopy(body.planner);
+        if (!saveResponse.ok) {
+          throw new Error(`Planner sync save failed (${saveResponse.status}).`);
+        }
+        const saved = await saveResponse.json() as { revision?: number };
+        if (typeof saved.revision === 'number') revisionRef.current = saved.revision;
       }
-    } catch {
-      // Offline or API unavailable: the local planner keeps working.
-    } finally {
       readyRef.current = true;
+      setStatus('synced');
+    } catch (error) {
+      console.error('Planner sync failed; changes remain on this device.', error);
+      setStatus('error');
     }
-  }, [applyServerCopy, enabled]);
+  }, [applyServerCopy, authHeaders, enabled]);
 
   useEffect(() => {
     readyRef.current = false;
     revisionRef.current = 0;
-    if (!enabled) return;
+    if (!enabled) {
+      setStatus('disabled');
+      return;
+    }
     void adoptOrSeed();
   }, [enabled, userId, adoptOrSeed]);
 
@@ -90,22 +128,26 @@ export function useServerPlannerSync({
       return;
     }
     const timer = window.setTimeout(() => {
-      void fetch(`${BASE_URL}/api/planner`, {
-        method: 'PUT',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planner }),
-      })
-        .then(async response => {
-          if (!response.ok) return;
+      void (async () => {
+        try {
+          const response = await fetch(`${BASE_URL}/api/planner`, {
+            method: 'PUT',
+            credentials: 'omit',
+            headers: await authHeaders(true),
+            body: JSON.stringify({ planner }),
+          });
+          if (!response.ok) throw new Error(`Planner sync save failed (${response.status}).`);
           const body = await response.json() as { revision?: number };
           if (typeof body.revision === 'number') revisionRef.current = body.revision;
-        })
-        .catch(() => {
-          // Saving locally already succeeded; the server copy catches up later.
-        });
+          setStatus('synced');
+        } catch (error) {
+          console.error('Planner sync failed; changes remain on this device.', error);
+          setStatus('error');
+        }
+      })();
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [enabled, planner]);
+  }, [authHeaders, enabled, planner]);
 
+  return { status, retry: adoptOrSeed };
 }

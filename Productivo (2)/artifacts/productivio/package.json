@@ -1,6 +1,6 @@
 {
   "name": "@workspace/productivio",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
@@ -9,8 +9,8 @@
     "dev": "vite --config vite.config.ts --host 0.0.0.0",
     "build": "vite build --config vite.config.ts",
     "desktop:web": "node desktop/build-web.mjs",
-    "desktop:win": "pnpm run desktop:web && electron-builder --win nsis --x64",
-    "desktop:mac": "pnpm run desktop:web && electron-builder --mac zip --universal",
+    "desktop:win": "pnpm run desktop:web && electron-builder --win nsis --x64 --publish never",
+    "desktop:mac": "pnpm run desktop:web && electron-builder --mac zip --universal --publish never",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "test": "PORT=4173 BASE_PATH=/ vitest run --config vite.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
@@ -61,6 +61,8 @@
     "clsx": "catalog:",
     "cmdk": "^1.1.1",
     "date-fns": "^3.6.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "catalog:",
     "input-otp": "^1.4.2",
@@ -82,13 +84,12 @@
     "vite": "catalog:",
     "vitest": "^5.1.0",
     "wouter": "^3.3.5",
-    "zod": "catalog:",
-    "electron": "^45.7.0",
-    "electron-builder": "^26.18.0"
+    "zod": "catalog:"
   },
   "dependencies": {
     "@clerk/react": "^6.17.2",
-    "@clerk/themes": "^2.4.57"
+    "@clerk/themes": "^2.4.57",
+    "electron-updater": "^6.8.11"
   },
   "build": {
     "appId": "com.productivio.desktop",
@@ -99,6 +100,7 @@
     },
     "files": [
       "desktop/main.cjs",
+      "desktop/preload.cjs",
       "dist/public/**/*",
       "package.json"
     ],
@@ -109,12 +111,21 @@
       }
     ],
     "artifactName": "Productivio-${os}-${arch}.${ext}",
+    "publish": {
+      "provider": "github",
+      "owner": "Work-cell",
+      "repo": "Productivo1"
+    },
     "win": {
-      "target": ["nsis"]
+      "target": [
+        "nsis"
+      ]
     },
     "mac": {
       "category": "public.app-category.productivity",
-      "target": ["zip"]
+      "target": [
+        "zip"
+      ]
     }
   }
 }
