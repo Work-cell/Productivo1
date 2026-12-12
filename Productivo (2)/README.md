@@ -27,7 +27,10 @@ when it is opened again.
 The Windows desktop installer and macOS desktop ZIP bundle the frontend and
 can open the local planner without Vercel. Sign-in and server syncing still
 require an internet connection. Releases are built from version tags (`v*`) by
-GitHub Actions and published to GitHub Releases. The packaged files are
+GitHub Actions and published to GitHub Releases. Before building, configure the
+repository Actions variable `VITE_CLERK_PUBLISHABLE_KEY` with the frontend's
+Clerk publishable key. This public key enables account sign-in in the desktop
+build; never use the API's `CLERK_SECRET_KEY` here. The packaged files are
 explicitly allowlisted; local `.env` files and secret keys are not included.
 
 The project is licensed under PolyForm Noncommercial 1.0.0. Personal

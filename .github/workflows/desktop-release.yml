@@ -11,6 +11,8 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
+    env:
+      VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -24,6 +26,8 @@ jobs:
       - name: Install dependencies
         working-directory: Productivo (2)
         run: pnpm install --frozen-lockfile
+      - name: Validate Clerk configuration
+        run: node -e "if (!process.env.VITE_CLERK_PUBLISHABLE_KEY) { console.error('Set the VITE_CLERK_PUBLISHABLE_KEY Actions variable before building desktop releases.'); process.exit(1); }"
       - name: Build Windows installer
         working-directory: Productivo (2)
         run: pnpm --filter @workspace/productivio run desktop:win
@@ -49,6 +53,8 @@ jobs:
 
   build-macos:
     runs-on: macos-latest
+    env:
+      VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -62,6 +68,8 @@ jobs:
       - name: Install dependencies
         working-directory: Productivo (2)
         run: pnpm install --frozen-lockfile
+      - name: Validate Clerk configuration
+        run: node -e "if (!process.env.VITE_CLERK_PUBLISHABLE_KEY) { console.error('Set the VITE_CLERK_PUBLISHABLE_KEY Actions variable before building desktop releases.'); process.exit(1); }"
       - name: Build macOS ZIP
         working-directory: Productivo (2)
         run: pnpm --filter @workspace/productivio run desktop:mac
