@@ -9,19 +9,8 @@ permissions:
   contents: write
 
 jobs:
-  build:
-    strategy:
-      matrix:
-        include:
-          - platform: windows
-            runner: windows-latest
-            script: desktop:win
-            artifact: '*.exe'
-          - platform: macos
-            runner: macos-latest
-            script: desktop:mac
-            artifact: '*.zip'
-    runs-on: ${{ matrix.runner }}
+  build-windows:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -35,25 +24,62 @@ jobs:
       - name: Install dependencies
         working-directory: Productivo (2)
         run: pnpm install --frozen-lockfile
-      - name: Build desktop installer or ZIP
+      - name: Build Windows installer
         working-directory: Productivo (2)
-        run: pnpm --filter @workspace/productivio run ${{ matrix.script }}
+        run: pnpm --filter @workspace/productivio run desktop:win
       - uses: actions/upload-artifact@v4
         with:
-          name: desktop-${{ matrix.platform }}
-          path: Productivo (2)/artifacts/productivio/release/${{ matrix.artifact }}
+          name: desktop-windows
+          path: Productivo (2)/artifacts/productivio/release/*.exe
           if-no-files-found: error
 
-  publish:
-    needs: build
+  publish-windows:
+    needs: build-windows
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
+          name: desktop-windows
           path: release-assets
-          merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: release-assets/*
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: Productivo (2)/pnpm-lock.yaml
+      - name: Install dependencies
+        working-directory: Productivo (2)
+        run: pnpm install --frozen-lockfile
+      - name: Build macOS ZIP
+        working-directory: Productivo (2)
+        run: pnpm --filter @workspace/productivio run desktop:mac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos
+          path: Productivo (2)/artifacts/productivio/release/*.zip
+          if-no-files-found: error
+
+  publish-macos:
+    needs: [build-macos, publish-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-macos
+          path: release-assets
+      - uses: softprops/action-gh-release@v2
+        with:
           fail_on_unmatched_files: true
           files: release-assets/*
